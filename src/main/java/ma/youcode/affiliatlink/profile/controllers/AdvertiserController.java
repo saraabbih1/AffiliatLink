@@ -1,7 +1,10 @@
 
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.controllers;
 
 import jakarta.validation.Valid;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserResponse;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

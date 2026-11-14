@@ -1,7 +1,9 @@
 
 package ma.youcode.affiliatlink.profile;
 import ma.youcode.affiliatlink.common.InvalidStatusTransitionException;
+import ma.youcode.affiliatlink.profile.controllers.AdminProfileController;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;

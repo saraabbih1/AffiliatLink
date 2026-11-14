@@ -1,12 +1,18 @@
 
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.services;
 
 import ma.youcode.affiliatlink.common.DuplicateEmailException;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
+import ma.youcode.affiliatlink.profile.*;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserResponse;
+import ma.youcode.affiliatlink.profile.dto.PublisherCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.PublisherResponse;
 import ma.youcode.affiliatlink.profile.entity.Advertiser;
 import ma.youcode.affiliatlink.profile.entity.Profile;
 import ma.youcode.affiliatlink.profile.entity.Publisher;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
+import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;

@@ -1,6 +1,10 @@
 
 package ma.youcode.affiliatlink.profile;
 
+import ma.youcode.affiliatlink.profile.dto.PublisherCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.PublisherResponse;
+import ma.youcode.affiliatlink.profile.controllers.ProfileController;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -14,12 +18,11 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import java.util.Optional;
 import ma.youcode.affiliatlink.common.DuplicateEmailException;
-import static org.mockito.Mockito.when;
-import static org.mockito.ArgumentMatchers.any;
+
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProfileController.class)
-class ProfileControllerIT {
+class ProfileControllerTest {
 
     @Autowired
     private MockMvc mockMvc;

@@ -3,10 +3,10 @@ package ma.youcode.affiliatlink.profile;
 
 import ma.youcode.affiliatlink.config.TestcontainersConfiguration;
 import ma.youcode.affiliatlink.profile.entity.Publisher;
+import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.jdbc.Sql;
 import ma.youcode.affiliatlink.profile.entity.enums.Niche;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 

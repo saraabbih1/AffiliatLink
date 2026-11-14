@@ -1,10 +1,10 @@
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.controllers;
 
 import jakarta.validation.Valid;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
+import ma.youcode.affiliatlink.profile.dto.UpdateProfileStatusRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin/profiles")

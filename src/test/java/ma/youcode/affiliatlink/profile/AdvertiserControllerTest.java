@@ -1,7 +1,11 @@
 
 package ma.youcode.affiliatlink.profile;
 
+import ma.youcode.affiliatlink.profile.dto.AdvertiserCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserResponse;
+import ma.youcode.affiliatlink.profile.controllers.AdvertiserController;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -19,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AdvertiserController.class)
-class AdvertiserControllerIT {
+class AdvertiserControllerTest {
 
     @Autowired
     private MockMvc mockMvc;

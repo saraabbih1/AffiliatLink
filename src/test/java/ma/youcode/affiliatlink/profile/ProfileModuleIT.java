@@ -4,6 +4,8 @@ package ma.youcode.affiliatlink.profile;
 import ma.youcode.affiliatlink.config.TestcontainersConfiguration;
 import ma.youcode.affiliatlink.profile.entity.Advertiser;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
+import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;

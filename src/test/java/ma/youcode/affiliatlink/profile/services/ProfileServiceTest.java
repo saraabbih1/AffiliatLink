@@ -1,6 +1,12 @@
 
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.services;
 
+import ma.youcode.affiliatlink.profile.*;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.AdvertiserResponse;
+import ma.youcode.affiliatlink.profile.dto.PublisherCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.PublisherResponse;
+import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;

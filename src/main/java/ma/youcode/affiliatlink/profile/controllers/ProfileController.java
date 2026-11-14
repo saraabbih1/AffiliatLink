@@ -1,12 +1,13 @@
 
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.controllers;
 
 import jakarta.validation.Valid;
+import ma.youcode.affiliatlink.profile.services.ProfileService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ma.youcode.affiliatlink.profile.PublisherCreateRequest;
-import ma.youcode.affiliatlink.profile.PublisherResponse;
+import ma.youcode.affiliatlink.profile.dto.PublisherCreateRequest;
+import ma.youcode.affiliatlink.profile.dto.PublisherResponse;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import java.util.List;
 

@@ -1,5 +1,5 @@
 
-package ma.youcode.affiliatlink.profile;
+package ma.youcode.affiliatlink.profile.dto;
 
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
 import java.time.LocalDateTime;
