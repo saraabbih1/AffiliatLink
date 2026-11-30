@@ -1,6 +1,12 @@
 
 package ma.youcode.affiliatlink.offer.service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import ma.youcode.affiliatlink.offer.CampaignView;
+import ma.youcode.affiliatlink.offer.repository.CampaignRepository;
+import ma.youcode.affiliatlink.offer.mapper.CampaignMapper;
+
 
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.OfferApi;
@@ -13,10 +19,8 @@ import ma.youcode.affiliatlink.offer.mapper.OfferMapper;
 import ma.youcode.affiliatlink.offer.repository.OfferRepository;
 import ma.youcode.affiliatlink.offer.repository.TagRepository;
 import ma.youcode.affiliatlink.profile.ProfileApi;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 import ma.youcode.affiliatlink.offer.specification.OfferSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -27,35 +31,39 @@ import java.util.stream.Collectors;
 @Service
 public class OfferService implements OfferApi {
 
+    private static final Logger log = LoggerFactory.getLogger(OfferService.class);
+
     private final OfferRepository offerRepository;
     private final TagRepository tagRepository;
     private final OfferMapper offerMapper;
     private final ProfileApi profileApi;
+    private final CampaignRepository campaignRepository;
+    private final CampaignMapper campaignMapper;
 
     public OfferService(
             OfferRepository offerRepository,
             TagRepository tagRepository,
             OfferMapper offerMapper,
-            ProfileApi profileApi) {
+            ProfileApi profileApi,
+            CampaignRepository campaignRepository,
+            CampaignMapper campaignMapper) {
         this.offerRepository = offerRepository;
         this.tagRepository = tagRepository;
         this.offerMapper = offerMapper;
         this.profileApi = profileApi;
+        this.campaignRepository = campaignRepository;
+        this.campaignMapper = campaignMapper;
     }
 
     @Transactional
     public OfferResponse create(CreateOfferRequest request) {
-        if (!profileApi.isAdvertiserActive(request.advertiserId())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Advertiser does not exist or is not ACTIVE"
-            );
-        }
+        profileApi.requireActiveAdvertiser(request.advertiserId());
 
         Offer offer = offerMapper.toEntity(request);
         offer.setTags(resolveTags(request.tags()));
 
         Offer savedOffer = offerRepository.save(offer);
+        log.info("Offer created with ID: {}", savedOffer.getId());
         return offerMapper.toResponse(savedOffer);
     }
 
@@ -70,6 +78,7 @@ public class OfferService implements OfferApi {
         offer.setTags(resolveTags(request.tags()));
 
         Offer updatedOffer = offerRepository.save(offer);
+        log.info("Offer updated with ID: {}", id);
         return offerMapper.toResponse(updatedOffer);
     }
 
@@ -117,10 +126,10 @@ public class OfferService implements OfferApi {
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
         return normalizedNames.stream()
-                .map(name -> tagRepository.findByName(name)
-                        .orElseGet(() ->
-                                tagRepository.save(new Tag(name))
-                        ))
+                .map(name -> {
+                    tagRepository.insertIfAbsent(name);
+                    return tagRepository.findByName(name).orElseThrow();
+                })
                 .collect(Collectors.toCollection(LinkedHashSet::new));
     }
 
@@ -138,6 +147,12 @@ public class OfferService implements OfferApi {
     @Transactional(readOnly = true)
     public List<Long> findOfferIdsByAdvertiserId(Long advertiserId) {
         return offerRepository.findOfferIdsByAdvertiserId(advertiserId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CampaignView> getCampaign(Long campaignId) {
+        return campaignRepository.findById(campaignId).map(campaignMapper::toView);
     }
 
 }

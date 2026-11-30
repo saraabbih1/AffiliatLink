@@ -108,7 +108,7 @@ class ProfileControllerTest {
             """;
 
         when(profileService.createPublisher(any(PublisherCreateRequest.class)))
-                .thenThrow(new DuplicateEmailException("existing@test.com"));
+                .thenThrow(new DuplicateEmailException());
 
 
         mockMvc.perform(MockMvcRequestBuilders.post("/api/publishers")

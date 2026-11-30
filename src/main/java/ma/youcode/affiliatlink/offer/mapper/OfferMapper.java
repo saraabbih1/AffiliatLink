@@ -9,18 +9,20 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = CampaignMapper.class)
 public interface OfferMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "tags", ignore = true)
+    @Mapping(target = "campaigns", ignore = true)
     Offer toEntity(CreateOfferRequest request);
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "advertiserId", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "tags", ignore = true)
+    @Mapping(target = "campaigns", ignore = true)
     void updateEntity(
             UpdateOfferRequest request,
             @MappingTarget Offer offer

@@ -1,9 +1,9 @@
 
 package ma.youcode.affiliatlink.common;
 
-public class DuplicateEmailException extends RuntimeException {
+public class DuplicateEmailException extends BusinessRuleException {
 
-    public DuplicateEmailException(String email) {
-        super("Email already exists: " + email);
+    public DuplicateEmailException() {
+        super("An account already uses this email address");
     }
 }

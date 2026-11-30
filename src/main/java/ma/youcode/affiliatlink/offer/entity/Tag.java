@@ -1,13 +1,18 @@
 
 package ma.youcode.affiliatlink.offer.entity;
 
+import ma.youcode.affiliatlink.common.InvalidRequestException;
+
+import java.util.Set;
+import java.util.HashSet;
+
 import jakarta.persistence.*;
 
 import java.util.Locale;
 import java.util.Objects;
 
 @Entity
-@Table(name = "tags", uniqueConstraints = {
+@Table(name = "offer_tags", uniqueConstraints = {
         @UniqueConstraint(columnNames = "name")
 })
 public class Tag {
@@ -19,6 +24,13 @@ public class Tag {
     @Column(nullable = false, length = 50)
     private String name;
 
+    @ManyToMany(mappedBy = "tags")
+    private Set<Offer> offers = new HashSet<>();
+
+    public Set<Offer> getOffers() {
+        return offers;
+    }
+
     protected Tag() {
     }
 
@@ -28,11 +40,11 @@ public class Tag {
         String normalizedName = name.trim().toLowerCase(Locale.ROOT);
 
         if (normalizedName.isBlank()) {
-            throw new IllegalArgumentException("Tag name cannot be blank");
+            throw new InvalidRequestException("tags", "Tag name cannot be blank");
         }
 
         if (normalizedName.length() > 50) {
-            throw new IllegalArgumentException("Tag name cannot exceed 50 characters");
+            throw new InvalidRequestException("tags", "Tag name cannot exceed 50 characters");
         }
 
         this.name = normalizedName;

@@ -1,6 +1,12 @@
 
 package ma.youcode.affiliatlink.offer.entity;
 
+import ma.youcode.affiliatlink.common.InvalidRequestException;
+
+import java.util.Objects;
+import ma.youcode.affiliatlink.common.InvalidStatusTransitionException;
+import ma.youcode.affiliatlink.common.BusinessRuleException;
+
 import jakarta.persistence.*;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
 import ma.youcode.affiliatlink.offer.entity.enums.PayoutModel;
@@ -9,7 +15,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "campaigns")
+@Table(name = "offer_campaigns")
 public class Campaign {
 
     @Id
@@ -39,8 +45,9 @@ public class Campaign {
     @Column(nullable = false, length = 20)
     private CampaignStatus status = CampaignStatus.DRAFT;
 
-    @Column(name = "offer_id", nullable = false)
-    private Long offerId;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "offer_id", nullable = false)
+    private Offer offer;
 
     protected Campaign() {
     }
@@ -60,7 +67,7 @@ public class Campaign {
         this.budget = budget;
         this.payoutModel = payoutModel;
         this.payoutValue = payoutValue;
-        this.offerId = offerId;
+        this.offer = offerId == null ? null : Offer.reference(offerId);
     }
 
     public Long getId() {
@@ -120,14 +127,55 @@ public class Campaign {
     }
 
     public void setStatus(CampaignStatus status) {
-        this.status = status;
+        changeStatus(status);
     }
 
     public Long getOfferId() {
-        return offerId;
+        return offer == null ? null : offer.getId();
     }
 
     public void setOfferId(Long offerId) {
-        this.offerId = offerId;
+        setOffer(Offer.reference(offerId));
+    }
+
+    public Offer getOffer() {
+        return offer;
+    }
+
+    public void setOffer(Offer offer) {
+        Objects.requireNonNull(offer, "Offer is required");
+        if (this.offer == offer) return;
+        if (this.offer != null) this.offer.getCampaigns().remove(this);
+        this.offer = offer;
+        if (!offer.getCampaigns().contains(this)) offer.getCampaigns().add(this);
+    }
+
+    public void changeStatus(CampaignStatus next) {
+        changeStatus(next, LocalDate.now());
+    }
+
+    public void changeStatus(CampaignStatus next, LocalDate today) {
+        validateStatusChange(next, today);
+        status = next;
+    }
+
+    public void validateStatusChange(CampaignStatus next, LocalDate today) {
+        if (next == null) {
+            throw new InvalidRequestException("status", "New status is required");
+        }
+        boolean allowed = switch (status) {
+            case DRAFT -> next == CampaignStatus.ACTIVE;
+            case ACTIVE -> next == CampaignStatus.PAUSED || next == CampaignStatus.ENDED;
+            case PAUSED -> next == CampaignStatus.ACTIVE || next == CampaignStatus.ENDED;
+            case ENDED -> false;
+        };
+        if (!allowed) {
+            throw new InvalidStatusTransitionException(
+                    "Invalid campaign status transition from " + status + " to " + next);
+        }
+        if (next == CampaignStatus.ACTIVE && endDate.isBefore(today)) {
+            throw new BusinessRuleException(
+                    "Cannot activate an expired campaign");
+        }
     }
 }

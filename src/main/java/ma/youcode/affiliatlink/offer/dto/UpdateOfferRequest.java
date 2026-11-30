@@ -1,6 +1,8 @@
 
 package ma.youcode.affiliatlink.offer.dto;
 
+import org.hibernate.validator.constraints.URL;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -12,7 +14,7 @@ public record UpdateOfferRequest(
 
         String description,
 
-        @NotBlank @Size(max = 2048)
+        @NotBlank @Size(max = 2048) @URL
         String landingUrl,
 
         @NotBlank @Size(max = 100)

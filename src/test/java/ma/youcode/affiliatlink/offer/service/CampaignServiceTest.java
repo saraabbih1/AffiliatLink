@@ -2,6 +2,7 @@
 package ma.youcode.affiliatlink.offer.service;
 
 import ma.youcode.affiliatlink.offer.OfferApi;
+import ma.youcode.affiliatlink.offer.dto.UpdateCampaignStatusRequest;
 import ma.youcode.affiliatlink.offer.entity.Campaign;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
 import ma.youcode.affiliatlink.offer.mapper.CampaignMapper;
@@ -78,7 +79,7 @@ class CampaignServiceTest {
         assertThatThrownBy(() ->
                 campaignService.updateCampaignStatus(
                         campaignId,
-                        CampaignStatus.ENDED
+                        new UpdateCampaignStatusRequest(CampaignStatus.ENDED)
                 )
         )
                 .isInstanceOf(IllegalStateException.class)
@@ -105,7 +106,7 @@ class CampaignServiceTest {
         assertThatThrownBy(() ->
                 campaignService.updateCampaignStatus(
                         campaignId,
-                        CampaignStatus.ACTIVE
+                        new UpdateCampaignStatusRequest(CampaignStatus.ACTIVE)
                 )
         )
                 .isInstanceOf(IllegalStateException.class)

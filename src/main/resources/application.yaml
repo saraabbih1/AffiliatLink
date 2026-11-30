@@ -2,17 +2,32 @@ server:
   port: 8081
 
 spring:
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: true
   datasource:
-    url: jdbc:postgresql://localhost:5432/affiliatlink
-    username: affiliatlink_user
-    password: dev_password
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/affiliatlink}
+    username: ${DB_USERNAME:affiliatlink_user}
+    password: ${DB_PASSWORD:dev_password}
     driver-class-name: org.postgresql.Driver
 
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-    show-sql: true
+    show-sql: false
 
   flyway:
     enabled: true
@@ -20,8 +35,12 @@ spring:
 logging:
   level:
     root: INFO
-    ma.youcode.affiliatlink: DEBUG
+    ma.youcode.affiliatlink: INFO
     org.springframework: WARN
 
   file:
     name: logs/affiliatlink.log
+
+affiliatlink:
+  notifications:
+    from: ${NOTIFICATIONS_FROM:no-reply@affiliatlink.local}

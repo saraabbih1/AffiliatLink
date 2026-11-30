@@ -1,4 +1,3 @@
-
 {
   "info": {
     "_postman_id": "ab448b1c-3662-4f8f-a305-1a3d747914c7",
@@ -208,13 +207,18 @@
       "response": []
     },
     {
-      "name": "Create Campaign Copy",
+      "name": "Update Campaign Status",
       "request": {
         "method": "PATCH",
-        "header": [],
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
         "body": {
           "mode": "raw",
-          "raw": "{\r\n  \"name\": \"Smart Watch Campaign\",\r\n  \"startDate\": \"2026-11-04\",\r\n  \"endDate\": \"2026-12-04\",\r\n  \"budget\": 5000,\r\n  \"payoutModel\": \"CPC\",\r\n  \"payoutValue\": 2.50\r\n}",
+          "raw": "{\n  \"status\": \"ACTIVE\"\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -222,7 +226,7 @@
           }
         },
         "url": {
-          "raw": "http://localhost:8081/api/campaigns/1/status?status=ACTIVE",
+          "raw": "http://localhost:8081/api/campaigns/1/status",
           "protocol": "http",
           "host": [
             "localhost"
@@ -233,12 +237,6 @@
             "campaigns",
             "1",
             "status"
-          ],
-          "query": [
-            {
-              "key": "status",
-              "value": "ACTIVE"
-            }
           ]
         }
       },
@@ -249,15 +247,6 @@
       "request": {
         "method": "GET",
         "header": [],
-        "body": {
-          "mode": "raw",
-          "raw": "{\r\n  \"status\": \"SUSPENDED\"\r\n}",
-          "options": {
-            "raw": {
-              "language": "json"
-            }
-          }
-        },
         "url": {
           "raw": "http://localhost:8081/api/campaigns?status=ACTIVE",
           "protocol": "http",

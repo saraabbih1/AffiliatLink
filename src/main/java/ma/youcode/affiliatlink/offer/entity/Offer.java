@@ -1,12 +1,16 @@
 
 package ma.youcode.affiliatlink.offer.entity;
+
+import java.util.List;
+import java.util.ArrayList;
+import java.util.Objects;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
 
 @Entity
-@Table(name = "offers")
+@Table(name = "offer_offers")
 public class Offer {
 
     @Id
@@ -33,7 +37,7 @@ public class Offer {
 
     @ManyToMany
     @JoinTable(
-            name = "offer_tags",
+            name = "offer_offer_tags",
             joinColumns = @JoinColumn(name = "offer_id"),
             inverseJoinColumns = @JoinColumn(name = "tag_id"),
             uniqueConstraints = @UniqueConstraint(
@@ -41,6 +45,19 @@ public class Offer {
             )
     )
     private Set<Tag> tags = new HashSet<>();
+
+    @OneToMany(mappedBy = "offer")
+    private List<Campaign> campaigns = new ArrayList<>();
+
+    public List<Campaign> getCampaigns() {
+        return campaigns;
+    }
+
+    public static Offer reference(Long id) {
+        Offer offer = new Offer();
+        offer.id = Objects.requireNonNull(id, "Offer ID is required");
+        return offer;
+    }
 
     protected Offer() {
     }

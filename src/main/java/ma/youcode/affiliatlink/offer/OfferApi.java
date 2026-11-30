@@ -5,6 +5,8 @@ import java.util.Optional;
 
 public interface OfferApi {
 
+    Optional<CampaignView> getCampaign(Long campaignId);
+
     boolean existsById(Long offerId);
 
     Optional<Long> findAdvertiserIdByOfferId(Long offerId);

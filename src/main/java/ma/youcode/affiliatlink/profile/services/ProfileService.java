@@ -1,205 +1,124 @@
-
 package ma.youcode.affiliatlink.profile.services;
+
+import ma.youcode.affiliatlink.common.InvalidStatusTransitionException;
+import ma.youcode.affiliatlink.common.BusinessRuleException;
 
 import ma.youcode.affiliatlink.common.DuplicateEmailException;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
-import ma.youcode.affiliatlink.profile.*;
-import ma.youcode.affiliatlink.profile.dto.AdvertiserCreateRequest;
-import ma.youcode.affiliatlink.profile.dto.AdvertiserResponse;
-import ma.youcode.affiliatlink.profile.dto.PublisherCreateRequest;
-import ma.youcode.affiliatlink.profile.dto.PublisherResponse;
-import ma.youcode.affiliatlink.profile.entity.Advertiser;
-import ma.youcode.affiliatlink.profile.entity.Profile;
-import ma.youcode.affiliatlink.profile.entity.Publisher;
+import ma.youcode.affiliatlink.profile.ProfileApi;
+import ma.youcode.affiliatlink.profile.ProfileSuspended;
+import ma.youcode.affiliatlink.profile.dto.*;
+import ma.youcode.affiliatlink.profile.entity.*;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
+import ma.youcode.affiliatlink.profile.mapper.ProfileMapper;
 import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.util.List;
 import java.util.Optional;
 
 @Service
+@Transactional(readOnly = true)
 public class ProfileService implements ProfileApi {
-
-    private static final Logger log =
-            LoggerFactory.getLogger(ProfileService.class);
-
+    private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
     private final ProfileRepository profileRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final ProfileMapper profileMapper;
 
-    public ProfileService(
-            ProfileRepository profileRepository,
-            ApplicationEventPublisher eventPublisher
-    ) {
+    public ProfileService(ProfileRepository profileRepository,
+                          ApplicationEventPublisher eventPublisher, ProfileMapper profileMapper) {
         this.profileRepository = profileRepository;
         this.eventPublisher = eventPublisher;
+        this.profileMapper = profileMapper;
     }
 
     public Optional<PublisherResponse> findPublisherById(Long id) {
-        log.debug("Fetching publisher with ID: {}", id);
-
-        return profileRepository.findById(id)
-                .filter(Publisher.class::isInstance)
-                .map(Publisher.class::cast)
-                .map(this::toResponse);
+        log.debug("Fetching publisher ID: {}", id);
+        return profileRepository.findById(id).filter(Publisher.class::isInstance)
+                .map(Publisher.class::cast).map(profileMapper::toResponse);
     }
 
+    @Transactional
     public PublisherResponse createPublisher(PublisherCreateRequest request) {
-
-        if (profileRepository.findByEmail(request.email()).isPresent()) {
-            log.warn("Publisher creation failed: email already exists");
-            throw new DuplicateEmailException(request.email());
-        }
-
-        Publisher publisher = new Publisher();
-        publisher.setEmail(request.email());
-        publisher.setFirstName(request.firstName());
-        publisher.setLastName(request.lastName());
-        publisher.setNiche(request.niche());
-        publisher.setBio(request.bio());
-        publisher.setCountry(request.country());
-
-        Publisher saved = profileRepository.save(publisher);
-
-        log.info("Publisher created successfully with ID: {}", saved.getId());
-
-        return toResponse(saved);
-    }
-
-    private PublisherResponse toResponse(Publisher publisher) {
-        return new PublisherResponse(
-                publisher.getId(),
-                publisher.getEmail(),
-                publisher.getStatus(),
-                publisher.getCreatedAt(),
-                publisher.getFirstName(),
-                publisher.getLastName(),
-                publisher.getNiche(),
-                publisher.getBio(),
-                publisher.getCountry()
-        );
+        ensureUniqueEmail(request.email());
+        Publisher saved = profileRepository.saveAndFlush(profileMapper.toEntity(request));
+        log.info("Publisher created with ID: {}", saved.getId());
+        return profileMapper.toResponse(saved);
     }
 
     public List<PublisherResponse> findAllPublishers() {
-        log.debug("Fetching all publishers");
-
-        return profileRepository.findAll().stream()
-                .filter(Publisher.class::isInstance)
-                .map(Publisher.class::cast)
-                .map(this::toResponse)
-                .toList();
+        return profileRepository.findPublishers().stream().map(profileMapper::toResponse).toList();
     }
 
+    @Transactional
     public AdvertiserResponse createAdvertiser(AdvertiserCreateRequest request) {
-
-        if (profileRepository.findByEmail(request.email()).isPresent()) {
-            log.warn("Advertiser creation failed: email already exists");
-            throw new DuplicateEmailException(request.email());
-        }
-
-        Advertiser advertiser = new Advertiser();
-        advertiser.setEmail(request.email());
-        advertiser.setCompanyName(request.companyName());
-        advertiser.setSector(request.sector());
-        advertiser.setWebsite(request.website());
-
-        Advertiser saved = profileRepository.save(advertiser);
-
-        log.info("Advertiser created successfully with ID: {}", saved.getId());
-
-        return new AdvertiserResponse(
-                saved.getId(),
-                saved.getEmail(),
-                saved.getStatus(),
-                saved.getCreatedAt(),
-                saved.getCompanyName(),
-                saved.getSector(),
-                saved.getWebsite()
-        );
+        ensureUniqueEmail(request.email());
+        Advertiser saved = profileRepository.saveAndFlush(profileMapper.toEntity(request));
+        log.info("Advertiser created with ID: {}", saved.getId());
+        return profileMapper.toResponse(saved);
     }
 
     public AdvertiserResponse findAdvertiserById(Long id) {
-        log.debug("Fetching advertiser with ID: {}", id);
-
-        Advertiser advertiser = profileRepository.findById(id)
-                .filter(Advertiser.class::isInstance)
-                .map(Advertiser.class::cast)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Advertiser not found"));
-
-        return new AdvertiserResponse(
-                advertiser.getId(),
-                advertiser.getEmail(),
-                advertiser.getStatus(),
-                advertiser.getCreatedAt(),
-                advertiser.getCompanyName(),
-                advertiser.getSector(),
-                advertiser.getWebsite()
-        );
+        return profileMapper.toResponse(findAdvertiser(id));
     }
 
     public List<AdvertiserResponse> findAllAdvertisers() {
-        log.debug("Fetching all advertisers");
-
-        return profileRepository.findAll().stream()
-                .filter(Advertiser.class::isInstance)
-                .map(Advertiser.class::cast)
-                .map(advertiser -> new AdvertiserResponse(
-                        advertiser.getId(),
-                        advertiser.getEmail(),
-                        advertiser.getStatus(),
-                        advertiser.getCreatedAt(),
-                        advertiser.getCompanyName(),
-                        advertiser.getSector(),
-                        advertiser.getWebsite()
-                ))
-                .toList();
+        return profileRepository.findAdvertisers().stream().map(profileMapper::toResponse).toList();
     }
 
     @Transactional
     public void updateProfileStatus(Long id, ProfileStatus status) {
-
-        log.info("Updating profile ID: {} to status: {}", id, status);
-
         Profile profile = profileRepository.findById(id)
-                .orElseThrow(() -> {
-                    log.warn("Profile not found with ID: {}", id);
-                    return new ResourceNotFoundException("Profile not found");
-                });
-
-        ProfileStatus previousStatus = profile.getStatus();
-
-        profile.changeStatus(status);
+                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+        ProfileStatus previous = profile.getStatus();
+        try {
+            profile.changeStatus(status);
+        } catch (InvalidStatusTransitionException exception) {
+            log.warn("Refused status transition for profile ID: {}", id);
+            throw exception;
+        }
         profileRepository.save(profile);
-
-        log.info("Profile ID: {} status changed from {} to {}",
-                id, previousStatus, status);
-
-        if (previousStatus == ProfileStatus.ACTIVE
-                && status == ProfileStatus.SUSPENDED) {
-
-            log.info("Publishing ProfileSuspended event for profile ID: {}",
-                    profile.getId());
-
-            eventPublisher.publishEvent(
-                    new ProfileSuspended(profile.getId())
-            );
+        log.info("Profile ID: {} changed from {} to {}", id, previous, status);
+        if (status == ProfileStatus.SUSPENDED) {
+            eventPublisher.publishEvent(new ProfileSuspended(id));
         }
     }
 
     @Override
     public boolean isAdvertiserActive(Long advertiserId) {
-        log.debug("Checking if advertiser ID: {} is active", advertiserId);
+        return profileRepository.findById(advertiserId).filter(Advertiser.class::isInstance)
+                .map(profile -> profile.getStatus() == ProfileStatus.ACTIVE).orElse(false);
+    }
 
-        return profileRepository.findById(advertiserId)
-                .filter(Advertiser.class::isInstance)
+    @Override
+    public boolean advertiserExists(Long advertiserId) {
+        return profileRepository.findById(advertiserId).filter(Advertiser.class::isInstance).isPresent();
+    }
+
+    @Override
+    public void requireActiveAdvertiser(Long advertiserId) {
+        if (findAdvertiser(advertiserId).getStatus() != ProfileStatus.ACTIVE) {
+            throw new BusinessRuleException("Advertiser is not active");
+        }
+    }
+
+    @Override
+    public List<String> findActivePublisherEmails() {
+        return profileRepository.findPublisherEmailsByStatus(ProfileStatus.ACTIVE);
+    }
+
+    private Advertiser findAdvertiser(Long id) {
+        return profileRepository.findById(id).filter(Advertiser.class::isInstance)
                 .map(Advertiser.class::cast)
-                .map(advertiser ->
-                        advertiser.getStatus() == ProfileStatus.ACTIVE)
-                .orElse(false);
+                .orElseThrow(() -> new ResourceNotFoundException("Advertiser not found"));
+    }
+
+    private void ensureUniqueEmail(String email) {
+        if (profileRepository.findByEmail(email).isPresent()) {
+            throw new DuplicateEmailException();
+        }
     }
 }

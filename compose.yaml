@@ -1,5 +1,13 @@
 
 services:
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    labels:
+      org.springframework.boot.ignore: "true"
+
   postgres:
     image: postgres:17
     container_name: affiliatlink-db

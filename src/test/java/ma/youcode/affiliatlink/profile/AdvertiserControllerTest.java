@@ -96,7 +96,7 @@ class AdvertiserControllerTest {
             """;
 
         when(profileService.createAdvertiser(any(AdvertiserCreateRequest.class)))
-                .thenThrow(new DuplicateEmailException("existing@test.com"));
+                .thenThrow(new DuplicateEmailException());
         mockMvc.perform(post("/api/advertisers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(requestBody))

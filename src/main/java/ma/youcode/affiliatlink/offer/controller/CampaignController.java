@@ -1,7 +1,10 @@
 
 package ma.youcode.affiliatlink.offer.controller;
 
+import jakarta.validation.Valid;
+
 import ma.youcode.affiliatlink.offer.dto.CampaignResponse;
+import ma.youcode.affiliatlink.offer.dto.UpdateCampaignStatusRequest;
 import ma.youcode.affiliatlink.offer.dto.CreateCampaignRequest;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
 import ma.youcode.affiliatlink.offer.service.CampaignService;
@@ -24,17 +27,18 @@ public class CampaignController {
     @ResponseStatus(HttpStatus.CREATED)
     public CampaignResponse createCampaign(
             @PathVariable Long offerId,
-            @RequestBody CreateCampaignRequest request
+            @Valid @RequestBody CreateCampaignRequest request
     ) {
         return campaignService.createCampaign(offerId, request);
     }
 
     @PatchMapping("/campaigns/{campaignId}/status")
-    public CampaignResponse updateCampaignStatus(
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void updateCampaignStatus(
             @PathVariable Long campaignId,
-            @RequestParam CampaignStatus status
+            @Valid @RequestBody UpdateCampaignStatusRequest status
     ) {
-        return campaignService.updateCampaignStatus(campaignId, status);
+        campaignService.updateCampaignStatus(campaignId, status);
     }
     @GetMapping("/campaigns")
     public List<CampaignResponse> getCampaignsByStatus(
