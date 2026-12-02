@@ -38,18 +38,6 @@ class GlobalExceptionHandlerTest {
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
-    @Test
-    void returnsAllInvalidFieldsWithoutExposingRejectedValues() throws Exception {
-        mvc.perform(post("/api/publishers").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"private-invalid-email\"}"))
-                .andExpect(status().isBadRequest())
-                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
-                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                .andExpect(jsonPath("$.instance").value("/api/publishers"))
-                .andExpect(jsonPath("$.errors[*].field").value(
-                        containsInAnyOrder("email", "firstName", "lastName", "niche", "country")))
-                .andExpect(content().string(not(containsString("private-invalid-email"))));
-    }
 
     @Test
     void identifiesInvalidPaginationField() throws Exception {
@@ -57,7 +45,19 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors[0].field").value("page"));
     }
-
+    @Test
+    void returnsAllInvalidFieldsWithoutExposingRejectedValues() throws Exception {
+        mvc.perform(post("/api/publishers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"private-invalid-email\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
+                .andExpect(jsonPath("$.instance").value("/api/publishers"))
+                .andExpect(jsonPath("$.errors[*].field").value(
+                        containsInAnyOrder("email", "firstName", "lastName", "niche", "country", "password")))
+                .andExpect(content().string(not(containsString("private-invalid-email"))));
+    }
     @Test
     void explainsInvalidEnumQueryParameter() throws Exception {
         mvc.perform(get("/api/campaigns?status=UNKNOWN"))
@@ -109,10 +109,21 @@ class GlobalExceptionHandlerTest {
 
     @Test
     void returnsDuplicateEmailCodeWithoutRepeatingTheAddress() throws Exception {
-        when(profileService.createPublisher(any())).thenThrow(new DuplicateEmailException());
-        mvc.perform(post("/api/publishers").contentType(MediaType.APPLICATION_JSON).content("""
-                {"email":"private@example.com","firstName":"A","lastName":"B","niche":"TECH","country":"MA"}
-                """))
+        when(profileService.createPublisher(any()))
+                .thenThrow(new DuplicateEmailException());
+
+        mvc.perform(post("/api/publishers")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "email": "private@example.com",
+                              "password": "TestPassword123!",
+                              "firstName": "A",
+                              "lastName": "B",
+                              "niche": "TECH",
+                              "country": "MA"
+                            }
+                            """))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("EMAIL_ALREADY_EXISTS"))
                 .andExpect(content().string(not(containsString("private@example.com"))));

@@ -49,6 +49,7 @@ class AdvertiserControllerTest {
         String requestBody = """
                 {
                   "email": "company@test.com",
+                  "password": "TestPassword123!",
                   "companyName": "My Company",
                   "sector": "Technology",
                   "website": "https://company.com"
@@ -89,6 +90,7 @@ class AdvertiserControllerTest {
         String requestBody = """
             {
               "email": "existing@test.com",
+              "password": "TestPassword123!",
               "companyName": "My Company",
               "sector": "Technology",
               "website": "https://company.com"

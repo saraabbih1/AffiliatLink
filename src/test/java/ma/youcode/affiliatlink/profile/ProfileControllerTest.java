@@ -53,6 +53,7 @@ class ProfileControllerTest {
         String requestBody = """
             {
               "email": "publisher@test.com",
+              "password": "TestPassword123!",
               "firstName": "Sara",
               "lastName": "Abbih",
               "niche": "TECH",
@@ -100,6 +101,7 @@ class ProfileControllerTest {
         String requestBody = """
             {
               "email": "existing@test.com",
+               "password": "TestPassword123!",
               "firstName": "Sara",
               "lastName": "Abbih",
               "niche": "TECH",

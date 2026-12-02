@@ -9,6 +9,7 @@ import ma.youcode.affiliatlink.profile.entity.enums.Niche;
 
 public record PublisherCreateRequest(
         @NotBlank @Email @Size(max = 255) String email,
+        @NotBlank @Size(min = 8) String password,
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
         @NotNull Niche niche,
