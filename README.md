@@ -129,3 +129,86 @@ des requêtes. Les traces SQL sont désactivées par défaut.
 ```powershell
 .\mvnw.cmd '-Dtest=ModularityTest' test
 ```
+
+## Brief 4 — tests et couverture
+
+Validation du 2 décembre 2026 : **214 tests réussis**, aucun échec ni test ignoré,
+**88,23 %** de couverture des lignes JaCoCo. SonarQube : **0 bug, 0 vulnérabilité**
+et **Quality Gate validé**. Le détail des mesures et de la traçabilité est dans le rapport.
+
+Exécuter les cinq niveaux de tests (Docker Desktop doit être démarré) :
+
+```powershell
+.\mvnw.cmd clean verify
+# Ou, si Maven est installé :
+mvn clean verify
+```
+
+Surefire exécute les `*Test` sans contexte Spring. Failsafe exécute les `*IT`,
+y compris `@WebMvcTest`, les repositories `@DataJpaTest`, les tests Modulith et les
+parcours `@SpringBootTest`. Les bases de tests sont des conteneurs PostgreSQL 17
+éphémères ; Docker Compose est désactivé dans les tests. La base locale n'est pas utilisée.
+Les tests repository sont annulés après chaque méthode ; les parcours HTTP utilisent
+des annonceurs distincts. Les événements asynchrones sont attendus avec Scenario/Awaitility
+et un délai maximal de 15 secondes.
+
+Les JVM de tests sont limitées à 768 Mio. JaCoCo cumule les exécutions Surefire et
+Failsafe dans `target/jacoco.exec`. `verify` produit automatiquement :
+
+- `target/site/jacoco/index.html` : rapport lisible dans le navigateur ;
+- `target/site/jacoco/jacoco.xml` : rapport importé par SonarQube ;
+- `target/surefire-reports` et `target/failsafe-reports` : résultats JUnit détaillés.
+
+Le build échoue si la couverture des lignes est inférieure à **60 %**. Seuls la classe
+principale, les packages de configuration et les DTO sont exclus de la mesure ; les
+services, entités, listeners, specifications et mappers générés restent mesurés.
+Le projet n'utilise pas Lombok. Les résultats mesurés et la traçabilité figurent dans
+[BRIEF4_REPORT.md](BRIEF4_REPORT.md).
+
+## SonarQube local
+
+Le profil Compose `quality` ajoute SonarQube sur **http://localhost:9001** et un
+PostgreSQL dédié, sans exposer son port et sans toucher au volume `postgres_data`.
+L'image SonarQube est figée par son digest pour reproduire la version analysée.
+
+```powershell
+docker compose --profile quality up -d sonarqube
+Invoke-RestMethod http://localhost:9001/api/system/status
+```
+
+Attendre `UP`. Sur une instance neuve, se connecter avec le compte initial fourni par
+SonarQube (`admin` / `admin`), changer son mot de passe puis créer un token d'analyse
+du projet `affiliatlink` depuis **My Account > Security**. Les identifiants de la
+base Sonar locale peuvent être personnalisés avec `SONAR_DB_PASSWORD` avant son premier démarrage.
+
+Après un `clean verify` réussi :
+
+```powershell
+$env:SONAR_HOST_URL = 'http://localhost:9001'
+$sonarSecret = Read-Host 'Token SonarQube' -AsSecureString
+$env:SONAR_TOKEN = [System.Net.NetworkCredential]::new('', $sonarSecret).Password
+.\mvnw.cmd sonar:sonar '-Dsonar.qualitygate.wait=true'
+Remove-Item Env:SONAR_TOKEN
+```
+
+Le token est transmis par variable d'environnement, jamais dans le POM ou dans Git.
+La configuration Maven importe le XML JaCoCo et les rapports des deux moteurs de tests.
+Les exclusions de couverture ne retirent aucun fichier de l'analyse des bugs ou vulnérabilités.
+
+Pour recalculer les totaux JUnit et la couverture à partir des rapports produits :
+
+```powershell
+.\scripts\Measure-Brief4.ps1
+```
+
+Pour arrêter uniquement les outils qualité en conservant leurs données :
+
+```powershell
+docker compose --profile quality stop sonarqube sonar-db
+```
+
+Ne pas utiliser `down -v` : cela supprimerait les volumes. L'ancien conteneur éventuel
+nommé `sonarqube` est indépendant de `affiliatlink-sonarqube-1`.
+
+Documentation officielle : [scanner Maven](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/scanners/sonarscanner-for-maven)
+et [import JaCoCo](https://docs.sonarsource.com/sonarqube-community-build/analyzing-source-code/test-coverage/java-test-coverage).
