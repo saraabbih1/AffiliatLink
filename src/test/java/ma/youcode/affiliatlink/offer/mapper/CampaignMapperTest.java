@@ -52,7 +52,12 @@ class CampaignMapperTest {
 
         CampaignResponse response = mapper.toResponse(campaign);
 
-        assertThat(response).isNotNull();
+        assertThat(response.name()).isEqualTo("Black Friday");
+        assertThat(response.offerId()).isEqualTo(1L);
+        assertThat(response.status()).isEqualTo(ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus.DRAFT);
+        assertThat(response.payoutModel()).isEqualTo(PayoutModel.CPC);
+        assertThat(response.payoutValue()).isEqualByComparingTo("2");
+        assertThat(response.budget()).isEqualByComparingTo("1000");
     }
 
     @Test

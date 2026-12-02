@@ -2,6 +2,9 @@
 package ma.youcode.affiliatlink.offer.service;
 
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
+import ma.youcode.affiliatlink.common.BusinessRuleException;
+import ma.youcode.affiliatlink.offer.repository.CampaignRepository;
+import ma.youcode.affiliatlink.offer.mapper.CampaignMapper;
 import ma.youcode.affiliatlink.offer.dto.CreateOfferRequest;
 import ma.youcode.affiliatlink.offer.dto.OfferResponse;
 import ma.youcode.affiliatlink.offer.dto.UpdateOfferRequest;
@@ -22,7 +25,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -48,6 +50,9 @@ class OfferServiceTest {
     @Mock
     private ProfileApi profileApi;
 
+    @Mock private CampaignRepository campaignRepository;
+    @Mock private CampaignMapper campaignMapper;
+
     @InjectMocks
     private OfferService offerService;
 
@@ -56,11 +61,12 @@ class OfferServiceTest {
         CreateOfferRequest request = mock(CreateOfferRequest.class);
 
         when(request.advertiserId()).thenReturn(1L);
-        when(profileApi.isAdvertiserActive(1L)).thenReturn(false);
+        doThrow(new BusinessRuleException("Advertiser is not active"))
+                .when(profileApi).requireActiveAdvertiser(1L);
 
         assertThatThrownBy(() -> offerService.create(request))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("409 CONFLICT");
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("Advertiser is not active");
 
         verify(offerRepository, never()).save(any());
     }
@@ -72,7 +78,6 @@ class OfferServiceTest {
         OfferResponse response = mock(OfferResponse.class);
 
         when(request.advertiserId()).thenReturn(1L);
-        when(profileApi.isAdvertiserActive(1L)).thenReturn(true);
         when(offerMapper.toEntity(request)).thenReturn(offer);
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponse(offer)).thenReturn(response);
@@ -80,6 +85,7 @@ class OfferServiceTest {
         OfferResponse result = offerService.create(request);
 
         assertThat(result).isSameAs(response);
+        verify(profileApi).requireActiveAdvertiser(1L);
         verify(offerRepository).save(offer);
     }
 
@@ -97,14 +103,10 @@ class OfferServiceTest {
         Offer offer = mock(Offer.class);
         OfferResponse response = mock(OfferResponse.class);
 
-        when(profileApi.isAdvertiserActive(1L)).thenReturn(true);
         when(offerMapper.toEntity(request)).thenReturn(offer);
 
         when(tagRepository.findByName(anyString()))
-                .thenReturn(Optional.empty());
-
-        when(tagRepository.save(any(Tag.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
+                .thenAnswer(invocation -> Optional.of(new Tag(invocation.getArgument(0))));
 
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponse(offer)).thenReturn(response);
@@ -119,7 +121,9 @@ class OfferServiceTest {
                         .equals(Set.of("java", "spring"))
         ));
 
-        verify(tagRepository, times(2)).save(any(Tag.class));
+        verify(tagRepository).insertIfAbsent("java");
+        verify(tagRepository).insertIfAbsent("spring");
+        verify(tagRepository, never()).save(any());
     }
 
     @Test
@@ -211,7 +215,6 @@ class OfferServiceTest {
         Offer offer = mock(Offer.class);
         OfferResponse response = mock(OfferResponse.class);
 
-        when(profileApi.isAdvertiserActive(1L)).thenReturn(true);
         when(offerMapper.toEntity(request)).thenReturn(offer);
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponse(offer)).thenReturn(response);
@@ -269,5 +272,42 @@ class OfferServiceTest {
 
         assertThat(result.getContent()).containsExactly(response);
         assertThat(result.getTotalElements()).isEqualTo(1);
+    }
+
+    @Test
+    void shouldRejectOfferWhenAdvertiserDoesNotExist() {
+        // Given
+        CreateOfferRequest request = new CreateOfferRequest(99L, "Title", null, "https://example.com", "TECH", Set.of());
+        doThrow(new ResourceNotFoundException("Advertiser not found"))
+                .when(profileApi).requireActiveAdvertiser(99L);
+        // When / Then
+        assertThatThrownBy(() -> offerService.create(request)).isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(offerRepository, offerMapper, tagRepository);
+    }
+
+    @Test
+    void shouldReuseTheSameTagForTwoOffers() {
+        // Given
+        CreateOfferRequest request = new CreateOfferRequest(1L, "Title", null, "https://example.com", "TECH", Set.of("JAVA"));
+        Offer first = new Offer(1L, "First", null, "https://example.com", "TECH");
+        Offer second = new Offer(1L, "Second", null, "https://example.com", "TECH");
+        Tag shared = new Tag("java");
+        when(offerMapper.toEntity(request)).thenReturn(first, second);
+        when(tagRepository.findByName("java")).thenReturn(Optional.of(shared));
+        when(offerRepository.save(any(Offer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        // When
+        offerService.create(request);
+        offerService.create(request);
+        // Then
+        assertThat(first.getTags()).containsExactly(shared);
+        assertThat(second.getTags()).containsExactly(shared);
+        verify(tagRepository, times(2)).insertIfAbsent("java");
+    }
+
+    @Test
+    void shouldReturnEmptyWhenCampaignDoesNotExist() {
+        when(campaignRepository.findById(999L)).thenReturn(Optional.empty());
+        assertThat(offerService.getCampaign(999L)).isEmpty();
+        verifyNoInteractions(campaignMapper);
     }
 }
