@@ -65,6 +65,8 @@ class ProfileIntegrationIT {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
                 .andExpect(status().isConflict());
+        assertThat(profileRepository.findAll().stream()
+                .filter(profile -> profile.getEmail().equals("duplicate-integration@test.com"))).hasSize(1);
     }
     @Test
     void shouldRetrieveAdvertiserById() throws Exception {

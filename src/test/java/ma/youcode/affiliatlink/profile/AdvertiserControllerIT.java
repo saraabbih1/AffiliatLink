@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(AdvertiserController.class)
-class AdvertiserControllerTest {
+class AdvertiserControllerIT {
 
     @Autowired
     private MockMvc mockMvc;

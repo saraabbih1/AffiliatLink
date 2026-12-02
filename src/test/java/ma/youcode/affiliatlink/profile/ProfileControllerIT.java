@@ -22,7 +22,7 @@ import ma.youcode.affiliatlink.common.DuplicateEmailException;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @WebMvcTest(ProfileController.class)
-class ProfileControllerTest {
+class ProfileControllerIT {
 
     @Autowired
     private MockMvc mockMvc;

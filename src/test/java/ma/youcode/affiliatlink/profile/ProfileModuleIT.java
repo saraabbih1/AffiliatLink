@@ -25,6 +25,21 @@ class ProfileModuleIT {
     private ProfileService profileService;
 
     @Test
+    void shouldNotPublishSuspendedEventWhenAdvertiserIsActivated(PublishedEvents events) {
+        // Given
+        Advertiser advertiser = new Advertiser();
+        advertiser.setEmail("module-activation@test.com");
+        advertiser.setCompanyName("Company");
+        advertiser.setSector("Tech");
+        Long id = profileRepository.saveAndFlush(advertiser).getId();
+        // When
+        profileService.updateProfileStatus(id, ProfileStatus.ACTIVE);
+        // Then
+        assertThat(profileRepository.findById(id).orElseThrow().getStatus()).isEqualTo(ProfileStatus.ACTIVE);
+        assertThat(events.ofType(ProfileSuspended.class)).isEmpty();
+    }
+
+    @Test
     void shouldPublishEventWhenAdvertiserIsSuspended(
             PublishedEvents events
     ) {
