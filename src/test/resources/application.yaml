@@ -1,0 +1,21 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  mail:
+    host: localhost
+    port: 1025
+  modulith:
+    events:
+      republish-outstanding-events-on-restart: false
+affiliatlink:
+  notifications:
+    from: test@affiliatlink.local
+logging:
+  level:
+    root: WARN
+    ma.youcode.affiliatlink: INFO
