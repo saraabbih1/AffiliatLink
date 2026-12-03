@@ -2,7 +2,7 @@ package ma.youcode.affiliatlink.profile.services;
 
 import java.util.List;
 import java.util.Optional;
-
+import ma.youcode.affiliatlink.auth.LoginProfileStatus;
 import ma.youcode.affiliatlink.auth.AuthAccountService;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
 import ma.youcode.affiliatlink.common.DuplicateEmailException;
@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
-public class ProfileService implements ProfileApi {
+public class ProfileService implements ProfileApi, LoginProfileStatus {
 
     private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
 
@@ -154,5 +154,11 @@ public class ProfileService implements ProfileApi {
         if (profileRepository.findByEmail(email).isPresent()) {
             throw new DuplicateEmailException();
         }
+    }
+    @Override
+    public boolean isActive(Long profileId) {
+        return profileRepository.findById(profileId)
+                .map(profile -> profile.getStatus() == ProfileStatus.ACTIVE)
+                .orElse(false);
     }
 }

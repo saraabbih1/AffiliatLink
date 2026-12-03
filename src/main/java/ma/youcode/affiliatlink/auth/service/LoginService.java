@@ -1,0 +1,57 @@
+package ma.youcode.affiliatlink.auth.service;
+
+import ma.youcode.affiliatlink.auth.entity.AuthAccount;
+import ma.youcode.affiliatlink.auth.repository.AuthAccountRepository;
+import ma.youcode.affiliatlink.auth.exception.InvalidLoginException;
+import ma.youcode.affiliatlink.auth.LoginProfileStatus;
+import ma.youcode.affiliatlink.auth.dto.LoginRequest;
+import ma.youcode.affiliatlink.auth.enums.Role;
+
+import java.util.UUID;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class LoginService {
+
+    private final AuthAccountRepository repository;
+    private final PasswordEncoder passwordEncoder;
+    private final LoginProfileStatus profileStatus;
+    private final String dummyPasswordHash;
+
+    public LoginService(AuthAccountRepository repository,
+                        PasswordEncoder passwordEncoder,
+                        LoginProfileStatus profileStatus) {
+        this.repository = repository;
+        this.passwordEncoder = passwordEncoder;
+        this.profileStatus = profileStatus;
+        this.dummyPasswordHash = passwordEncoder.encode(UUID.randomUUID().toString());
+    }
+
+    public AuthAccount authenticate(LoginRequest request) {
+        AuthAccount account = repository.findByLoginEmail(request.email())
+                .orElse(null);
+
+        String passwordHash = account == null
+                ? dummyPasswordHash
+                : account.getPasswordHash();
+
+        boolean passwordMatches = passwordEncoder.matches(request.password(), passwordHash);
+
+        if (account == null || !passwordMatches || !account.isEnabled()) {
+            throw new InvalidLoginException();
+        }
+
+        Long profileId = account.getProfileId();
+        boolean canLogIn = profileId == null
+                ? account.getRole() == Role.ADMIN
+                : profileStatus.isActive(profileId);
+
+        if (!canLogIn) {
+            throw new InvalidLoginException();
+        }
+
+        return account;
+    }
+}
