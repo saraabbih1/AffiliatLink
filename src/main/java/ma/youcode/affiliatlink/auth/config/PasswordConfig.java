@@ -1,4 +1,4 @@
-package ma.youcode.affiliatlink.auth;
+package ma.youcode.affiliatlink.auth.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -10,6 +10,7 @@ public class PasswordConfig {
 
     @Bean
     public PasswordEncoder passwordEncoder() {
+
         return Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8();
     }
 }

@@ -1,7 +1,12 @@
 package ma.youcode.affiliatlink.auth;
 
+import ma.youcode.affiliatlink.auth.entity.AuthAccount;
+import ma.youcode.affiliatlink.auth.repository.AuthAccountRepository;
+import ma.youcode.affiliatlink.auth.enums.Role;
+
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import ma.youcode.affiliatlink.auth.LoginProfileStatus;
 
 @Service
 public class AuthAccountService {

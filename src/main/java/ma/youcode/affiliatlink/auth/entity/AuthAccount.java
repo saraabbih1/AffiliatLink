@@ -1,4 +1,6 @@
-package ma.youcode.affiliatlink.auth;
+package ma.youcode.affiliatlink.auth.entity;
+
+import ma.youcode.affiliatlink.auth.enums.Role;
 
 import jakarta.persistence.*;
 
@@ -34,5 +36,24 @@ public class AuthAccount {
         this.passwordHash = passwordHash;
         this.role = role;
         this.profileId = profileId;
+    }
+    public Long getId() {
+        return id;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public Long getProfileId() {
+        return profileId;
+    }
+
+    public boolean isEnabled() {
+        return enabled;
     }
 }

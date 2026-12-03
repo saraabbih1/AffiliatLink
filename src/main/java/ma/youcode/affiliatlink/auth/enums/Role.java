@@ -1,4 +1,4 @@
-package ma.youcode.affiliatlink.auth;
+package ma.youcode.affiliatlink.auth.enums;
 
 public enum Role {
     PUBLISHER,
