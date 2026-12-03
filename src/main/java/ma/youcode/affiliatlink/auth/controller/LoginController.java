@@ -7,7 +7,8 @@ import ma.youcode.affiliatlink.auth.dto.LoginRequest;
 import ma.youcode.affiliatlink.auth.dto.LoginResponse;
 import ma.youcode.affiliatlink.auth.service.LoginService;
 import ma.youcode.affiliatlink.auth.service.RefreshTokenService;
-
+import ma.youcode.affiliatlink.auth.dto.RefreshRequest;
+import ma.youcode.affiliatlink.auth.exception.InvalidRefreshTokenException;
 import jakarta.validation.Valid;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -51,6 +52,24 @@ public class LoginController {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
                 HttpStatus.UNAUTHORIZED, exception.getMessage());
         problem.setProperty("code", "INVALID_CREDENTIALS");
+
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
+    }
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        LoginResponse response = refreshTokenService.refresh(request.refreshToken());
+
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(response);
+    }
+
+    @ExceptionHandler(InvalidRefreshTokenException.class)
+    public ResponseEntity<ProblemDetail> handleInvalidRefreshToken(
+            InvalidRefreshTokenException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
+                HttpStatus.UNAUTHORIZED, exception.getMessage());
+        problem.setProperty("code", "INVALID_REFRESH_TOKEN");
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
     }
