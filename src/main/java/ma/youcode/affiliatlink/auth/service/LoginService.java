@@ -1,14 +1,13 @@
 package ma.youcode.affiliatlink.auth.service;
 
-import ma.youcode.affiliatlink.auth.entity.AuthAccount;
-import ma.youcode.affiliatlink.auth.repository.AuthAccountRepository;
-import ma.youcode.affiliatlink.auth.exception.InvalidLoginException;
-import ma.youcode.affiliatlink.auth.LoginProfileStatus;
-import ma.youcode.affiliatlink.auth.dto.LoginRequest;
-import ma.youcode.affiliatlink.auth.enums.Role;
-
 import java.util.UUID;
 
+import ma.youcode.affiliatlink.auth.LoginProfileStatus;
+import ma.youcode.affiliatlink.auth.dto.LoginRequest;
+import ma.youcode.affiliatlink.auth.entity.AuthAccount;
+import ma.youcode.affiliatlink.auth.enums.Role;
+import ma.youcode.affiliatlink.auth.exception.InvalidLoginException;
+import ma.youcode.affiliatlink.auth.repository.AuthAccountRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -39,19 +38,21 @@ public class LoginService {
 
         boolean passwordMatches = passwordEncoder.matches(request.password(), passwordHash);
 
-        if (account == null || !passwordMatches || !account.isEnabled()) {
-            throw new InvalidLoginException();
-        }
-
-        Long profileId = account.getProfileId();
-        boolean canLogIn = profileId == null
-                ? account.getRole() == Role.ADMIN
-                : profileStatus.isActive(profileId);
-
-        if (!canLogIn) {
+        if (account == null || !passwordMatches || !canLogIn(account)) {
             throw new InvalidLoginException();
         }
 
         return account;
+    }
+
+    boolean canLogIn(AuthAccount account) {
+        if (!account.isEnabled()) {
+            return false;
+        }
+
+        Long profileId = account.getProfileId();
+        return profileId == null
+                ? account.getRole() == Role.ADMIN
+                : profileStatus.isActive(profileId);
     }
 }

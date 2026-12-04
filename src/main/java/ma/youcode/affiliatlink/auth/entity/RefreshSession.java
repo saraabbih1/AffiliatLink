@@ -37,4 +37,15 @@ public class RefreshSession {
         this.tokenHash = tokenHash;
         this.expiresAt = expiresAt;
     }
+    public Long getAccountId() {
+        return accountId;
+    }
+
+    public boolean isUsableAt(Instant now) {
+        return revokedAt == null && expiresAt.isAfter(now);
+    }
+
+    public void revoke(Instant now) {
+        this.revokedAt = now;
+    }
 }
