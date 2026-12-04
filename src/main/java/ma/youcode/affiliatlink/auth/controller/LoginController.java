@@ -73,4 +73,9 @@ public class LoginController {
 
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
     }
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(@Valid @RequestBody RefreshRequest request) {
+        refreshTokenService.logout(request.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
 }
