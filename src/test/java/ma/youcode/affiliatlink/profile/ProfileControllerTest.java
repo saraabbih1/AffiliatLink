@@ -21,6 +21,7 @@ import ma.youcode.affiliatlink.common.DuplicateEmailException;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc(addFilters = false)
 @WebMvcTest(ProfileController.class)
 class ProfileControllerTest {
 

@@ -48,4 +48,7 @@ public class RefreshSession {
     public void revoke(Instant now) {
         this.revokedAt = now;
     }
+    public Long getId() {
+        return id;
+    }
 }
