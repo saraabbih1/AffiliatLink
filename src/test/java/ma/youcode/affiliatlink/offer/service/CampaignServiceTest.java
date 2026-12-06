@@ -52,6 +52,41 @@ class CampaignServiceTest {
     @InjectMocks
     private CampaignService campaignService;
 
+    @Mock
+    private ma.youcode.affiliatlink.common.CurrentActor currentActor;
+
+    @Test
+    void shouldRejectForeignOfferBeforeValidationMappingOrPersistence() {
+        var offer = new Offer(42L, "Offer", "Test", "https://example.test/offer", "TECH");
+        when(offerRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(offer));
+        org.mockito.Mockito.doThrow(new ma.youcode.affiliatlink.common.ForbiddenOperationException())
+                .when(currentActor).requireOwnership(42L);
+        assertThatThrownBy(() -> campaignService.createCampaign(10L, null))
+                .isInstanceOf(ma.youcode.affiliatlink.common.ForbiddenOperationException.class);
+        org.mockito.Mockito.verifyNoInteractions(profileApi, campaignMapper, campaignRepository, eventPublisher);
+    }
+
+    @Test
+    void shouldCreateCampaignAfterConfirmingOfferOwnership() {
+        var offer = new Offer(42L, "Offer", "Test", "https://example.test/offer", "TECH");
+        var request = new ma.youcode.affiliatlink.offer.dto.CreateCampaignRequest("Campaign",
+                LocalDate.now(), LocalDate.now().plusDays(7), BigDecimal.TEN, "CPC", BigDecimal.ONE);
+        var campaign = mock(Campaign.class);
+        var response = mock(ma.youcode.affiliatlink.offer.dto.CampaignResponse.class);
+        when(offerRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(offer));
+        when(campaignMapper.toPayoutModel("CPC")).thenReturn(PayoutModel.CPC);
+        when(campaignMapper.toEntity(request, 10L)).thenReturn(campaign);
+        when(campaignRepository.saveAndFlush(campaign)).thenReturn(campaign);
+        when(campaignMapper.toResponse(campaign)).thenReturn(response);
+        org.assertj.core.api.Assertions.assertThat(campaignService.createCampaign(10L, request)).isSameAs(response);
+        var order = org.mockito.Mockito.inOrder(currentActor, profileApi, campaignMapper, campaignRepository);
+        order.verify(currentActor).requireOwnership(42L);
+        order.verify(profileApi).requireActiveAdvertiser(42L);
+        order.verify(campaignMapper).toPayoutModel("CPC");
+        order.verify(campaignMapper).toEntity(request, 10L);
+        order.verify(campaignRepository).saveAndFlush(campaign);
+    }
+
     @Test
     void shouldPauseAllActiveCampaignsForAdvertiser() {
         Long advertiserId = 1L;
