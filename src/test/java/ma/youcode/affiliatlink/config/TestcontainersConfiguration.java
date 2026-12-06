@@ -8,6 +8,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
+    private final String databasePassword = java.util.UUID.randomUUID().toString();
 
     @Bean
     org.springframework.test.context.DynamicPropertyRegistrar testProperties() {
@@ -16,6 +17,7 @@ public class TestcontainersConfiguration {
         String encoded = java.util.Base64.getEncoder().encodeToString(key);
         return registry -> {
             registry.add("AUTH_JWT_SECRET", () -> encoded);
+            registry.add("DB_PASSWORD", () -> databasePassword);
             registry.add("spring.docker.compose.enabled", () -> "false");
         };
     }
@@ -26,6 +28,6 @@ public class TestcontainersConfiguration {
         return new PostgreSQLContainer("postgres:17")
                 .withDatabaseName("affiliatlink_test")
                 .withUsername("test")
-                .withPassword("test");
+                .withPassword(databasePassword);
     }
 }
