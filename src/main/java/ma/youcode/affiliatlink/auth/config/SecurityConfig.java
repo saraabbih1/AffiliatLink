@@ -72,6 +72,8 @@ public class SecurityConfig {
                                 "/api/advertisers").permitAll()
                         .requestMatchers(HttpMethod.PATCH,
                                 "/api/admin/profiles/{id}/status").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/offres").hasRole("ADVERTISER")
+                        .requestMatchers(HttpMethod.PUT, "/api/offres/{id}").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.GET, "/api/offres", "/api/offres/{id}")
                         .hasAnyRole("PUBLISHER", "ADVERTISER", "ADMIN")
                         .requestMatchers(HttpMethod.GET,

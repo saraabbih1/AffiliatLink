@@ -54,13 +54,20 @@ class OfferServiceTest {
     @Mock
     private ProfileApi profileApi;
 
+    @Mock
+    private ma.youcode.affiliatlink.common.CurrentActor currentActor;
+
+    @org.junit.jupiter.api.BeforeEach
+    void authenticatedAdvertiser() {
+        org.mockito.Mockito.lenient().when(currentActor.requireAdvertiserProfileId()).thenReturn(1L);
+    }
+
     @InjectMocks
     private OfferService offerService;
 
     @Test
     void shouldRejectOfferWhenAdvertiserIsInactive() {
         CreateOfferRequest request = mock(CreateOfferRequest.class);
-        when(request.advertiserId()).thenReturn(1L);
 
         doThrow(new BusinessRuleException("Advertiser is not active"))
                 .when(profileApi).requireActiveAdvertiser(1L);
@@ -78,8 +85,7 @@ class OfferServiceTest {
         Offer offer = mock(Offer.class);
         OfferResponse response = mock(OfferResponse.class);
 
-        when(request.advertiserId()).thenReturn(1L);
-        when(offerMapper.toEntity(request)).thenReturn(offer);
+        when(offerMapper.toEntity(any(CreateOfferRequest.class))).thenReturn(offer);
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponse(offer)).thenReturn(response);
 
@@ -106,7 +112,7 @@ class OfferServiceTest {
         Tag javaTag = mock(Tag.class);
         Tag springTag = mock(Tag.class);
 
-        when(offerMapper.toEntity(request)).thenReturn(offer);
+        when(offerMapper.toEntity(any(CreateOfferRequest.class))).thenReturn(offer);
         when(javaTag.getName()).thenReturn("java");
         when(springTag.getName()).thenReturn("spring");
         when(tagRepository.findByName("java")).thenReturn(Optional.of(javaTag));
@@ -206,7 +212,7 @@ class OfferServiceTest {
         Offer offer = mock(Offer.class);
         OfferResponse response = mock(OfferResponse.class);
 
-        when(offerMapper.toEntity(request)).thenReturn(offer);
+        when(offerMapper.toEntity(any(CreateOfferRequest.class))).thenReturn(offer);
         when(offerRepository.save(offer)).thenReturn(offer);
         when(offerMapper.toResponse(offer)).thenReturn(response);
 
