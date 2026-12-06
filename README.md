@@ -7,6 +7,12 @@ Backend Java 17 / Spring Boot, PostgreSQL, Flyway, MapStruct et Spring Modulith.
 Prérequis : Java 17 et Docker Desktop démarré.
 
 ```powershell
+# Clé de développement pour cette exécution, conservée uniquement en mémoire.
+$jwtBytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($jwtBytes)
+$env:AUTH_JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+$rng.Dispose()
 .\mvnw.cmd spring-boot:run
 ```
 
@@ -16,10 +22,55 @@ Les emails de développement sont capturés dans Mailpit : `http://localhost:802
 
 Pour lancer le JAR, démarrer d'abord les services avec `docker compose up -d`.
 
+`AUTH_JWT_SECRET` est obligatoire : une clé Base64 d'au moins 32 octets après décodage.
+En environnement partagé, fournir une clé stable par configuration externe. Un changement
+de clé invalide les anciens access tokens. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` et les
+variables SMTP permettent d'adapter la configuration locale sans versionner de secrets.
+
+## Tests
+
+Java 17 et Docker sont nécessaires. Depuis la racine du dépôt :
+
+```powershell
+mvn clean verify
+# Ou utiliser le wrapper : .\mvnw.cmd clean verify
+# Démonstration ciblée avec HTTP réel et PostgreSQL isolé :
+mvn '-Dit.test=AuthenticationRegressionIT,SecurityIT,LogoutIT,OfferOwnershipIT' verify
+```
+
+Les tests génèrent leur propre clé et leurs mots de passe en mémoire. Testcontainers
+fournit PostgreSQL sur des ports temporaires ; les scénarios HTTP démarrent Spring Boot
+sur un port aléatoire. Les résultats sont dans `target/surefire-reports` et
+`target/failsafe-reports`, la couverture dans `target/site/jacoco`.
+
+## Sécurité et livraison du Brief 5
+
+La [documentation de sécurité](docs/security.md) décrit le modèle réellement utilisé,
+la matrice des routes, les diagrammes éditables, le contrat de création des offres et
+le parcours login/refresh/logout. Le [bilan de validation et la démo](docs/brief5-validation.md)
+associent les scénarios exécutés aux tests et aux PR intégrées.
+
+Les mots de passe utilisent PBKDF2. L'access JWT HS256 dure 15 minutes ; le refresh est
+une preuve opaque associée à `RefreshSession`, conservée sous forme d'empreinte et
+renouvelée par rotation. Pour les routes métier, envoyer seulement l'access dans
+`Authorization: Bearer …`. Login, refresh et logout s'utilisent sans cet en-tête ; le
+refresh se transmet dans le JSON `refreshToken`.
+
+Un `PUT /api/offres/{id}` autorise seulement l'ADVERTISER propriétaire. À la création,
+l'identifiant du profil authentifié impose le propriétaire, même si le client fournit
+un autre `advertiserId`. Les refus d'authentification donnent 401, ceux d'autorisation 403.
+
+Le Brief 5 officiel n'a pas encore été retrouvé. Les critères dépendant de sa matrice
+complète restent à confirmer ; les tickets d'un autre dépôt ne remplacent pas ce brief.
+
 ## Architecture
 
 - `common` est un module ouvert sans dépendance vers les modules métier.
-- `profile` dépend uniquement de `common`.
+- `auth` porte les comptes, les sessions, les tokens et la configuration Spring Security.
+- `profile` dépend de `common` et de l'API publique `auth` pour créer les comptes ;
+  il implémente `LoginProfileStatus` pour exposer l'état courant des profils.
+- `CurrentActor`, dans `common`, transmet une identité fiable aux services métier ;
+  son implémentation Spring Security est dans `auth`.
 - `offer` dépend de `profile` et `common`, via `ProfileApi` et l'événement `ProfileSuspended`.
 - Les `package-info.java` déclarent les dépendances autorisées. Les types publics à la racine
   sont les API ; les sous-packages sont internes.
