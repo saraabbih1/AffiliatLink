@@ -140,13 +140,15 @@ désactivés ; le transport de l'access utilise explicitement Authorization.
 | GET `/api/offres`, `/api/offres/{id}` | PUBLISHER, ADVERTISER, ADMIN avec access valide |
 | POST `/api/offres` | ADVERTISER ; propriétaire imposé par l'identité |
 | PUT `/api/offres/{id}` | ADVERTISER propriétaire seulement |
+| POST `/api/offres/{offerId}/campaigns` | ADVERTISER propriétaire de l'offre seulement |
 | PATCH `/api/admin/profiles/{id}/status` | ADMIN seulement |
 | GET `/api/publishers`, `/api/publishers/{id}` | ADMIN seulement |
 | GET `/api/advertisers`, `/api/advertisers/{id}` | ADMIN seulement |
 | GET `/api/campaigns?status=...` | ADMIN seulement |
-| Autres routes, dont POST de campagne et PATCH de son statut | Refus par défaut |
+| Autres routes, dont PATCH du statut d'une campagne | Refus par défaut |
 
-Les écritures de campagnes restent fermées en attendant la matrice officielle. Une route
+La création d'une campagne vérifie le propriétaire de son offre avant toute écriture.
+Les droits de modification et de changement de statut des campagnes restent à confirmer. Une route
 protégée sans access valide donne 401 ; une identité valide sans le droit requis donne 403.
 Cette matrice décrit le code et les tests disponibles ; sa conformité complète au brief
 officiel n'est pas déclarée.

@@ -1,6 +1,7 @@
 package ma.youcode.affiliatlink.offer.service;
 
 import ma.youcode.affiliatlink.common.InvalidRequestException;
+import ma.youcode.affiliatlink.common.CurrentActor;
 
 import java.time.LocalDate;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
@@ -30,20 +31,23 @@ public class CampaignService {
     private final CampaignMapper campaignMapper;
     private final ProfileApi profileApi;
     private final ApplicationEventPublisher eventPublisher;
+    private final CurrentActor currentActor;
 
     public CampaignService(CampaignRepository campaignRepository, OfferRepository offerRepository,
                            CampaignMapper campaignMapper, ProfileApi profileApi,
-                           ApplicationEventPublisher eventPublisher) {
+                           ApplicationEventPublisher eventPublisher, CurrentActor currentActor) {
         this.campaignRepository = campaignRepository;
         this.offerRepository = offerRepository;
         this.campaignMapper = campaignMapper;
         this.profileApi = profileApi;
         this.eventPublisher = eventPublisher;
+        this.currentActor = currentActor;
     }
 
     @Transactional
     public CampaignResponse createCampaign(Long offerId, CreateCampaignRequest request) {
         Offer offer = lockOffer(offerId);
+        currentActor.requireOwnership(offer.getAdvertiserId());
         profileApi.requireActiveAdvertiser(offer.getAdvertiserId());
         validateCampaign(request);
         Campaign campaign = campaignMapper.toEntity(request, offerId);
