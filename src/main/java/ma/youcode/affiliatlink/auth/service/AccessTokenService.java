@@ -1,11 +1,11 @@
 package ma.youcode.affiliatlink.auth.service;
 
-import ma.youcode.affiliatlink.auth.entity.AuthAccount;
-
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import javax.crypto.spec.SecretKeySpec;
 
+import ma.youcode.affiliatlink.auth.entity.AuthAccount;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -25,7 +25,8 @@ public class AccessTokenService {
     public AccessTokenService(@Value("${AUTH_JWT_SECRET}") String base64Secret) {
         byte[] secret = Base64.getDecoder().decode(base64Secret);
         if (secret.length < 32) {
-            throw new IllegalArgumentException("AUTH_JWT_SECRET must contain at least 32 bytes");
+            throw new IllegalArgumentException(
+                    "AUTH_JWT_SECRET must contain at least 32 bytes");
         }
 
         var key = new SecretKeySpec(secret, "HmacSHA256");
@@ -34,14 +35,18 @@ public class AccessTokenService {
                 .build();
     }
 
-    public String createAccessToken(AuthAccount account) {
+    public String createAccessToken(AuthAccount account, Long sessionId) {
         Instant now = Instant.now();
 
         var claims = JwtClaimsSet.builder()
+                .issuer("affiliatlink")
+                .audience(List.of("affiliatlink-api"))
                 .subject(account.getId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(TTL_SECONDS))
-                .claim("role", account.getRole().name());
+                .claim("token_use", "access")
+                .claim("role", account.getRole().name())
+                .claim("sid", sessionId);
 
         if (account.getProfileId() != null) {
             claims.claim("profileId", account.getProfileId());

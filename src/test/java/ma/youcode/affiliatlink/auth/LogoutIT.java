@@ -41,6 +41,8 @@ class LogoutIT {
 
         assertThat(post("logout", Map.of("refreshToken", firstRefresh)).statusCode()).isEqualTo(204);
         assertThat(post("logout", Map.of("refreshToken", firstRefresh)).statusCode()).isEqualTo(204);
+        assertThat(getOffers(first.get("accessToken").asText()).statusCode()).isEqualTo(401);
+        assertThat(getOffers(second.get("accessToken").asText()).statusCode()).isEqualTo(200);
         var refused = post("refresh", Map.of("refreshToken", firstRefresh));
         assertThat(refused.statusCode()).isEqualTo(401);
         assertThat(json.readTree(refused.body()).has("accessToken")).isFalse();
@@ -64,5 +66,10 @@ class LogoutIT {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))).build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpResponse<String> getOffers(String access) throws Exception {
+        return client.send(HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/api/offres"))
+                .header("Authorization", "Bearer " + access).GET().build(), HttpResponse.BodyHandlers.ofString());
     }
 }

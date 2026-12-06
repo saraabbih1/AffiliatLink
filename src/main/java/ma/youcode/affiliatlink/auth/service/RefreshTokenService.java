@@ -8,6 +8,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
 
+import ma.youcode.affiliatlink.auth.dto.IssuedRefreshToken;
 import ma.youcode.affiliatlink.auth.dto.LoginResponse;
 import ma.youcode.affiliatlink.auth.entity.AuthAccount;
 import ma.youcode.affiliatlink.auth.entity.RefreshSession;
@@ -40,7 +41,7 @@ public class RefreshTokenService {
         this.accessTokenService = accessTokenService;
     }
 
-    public String createRefreshToken(Long accountId) {
+    public IssuedRefreshToken createRefreshToken(Long accountId) {
         byte[] randomBytes = new byte[TOKEN_BYTES];
         secureRandom.nextBytes(randomBytes);
 
@@ -51,14 +52,15 @@ public class RefreshTokenService {
         String tokenHash = hashToken(randomBytes);
         Instant expiresAt = Instant.now().plus(TTL_DAYS, ChronoUnit.DAYS);
 
-        repository.save(new RefreshSession(accountId, tokenHash, expiresAt));
-        return token;
+        RefreshSession session = repository.save(
+                new RefreshSession(accountId, tokenHash, expiresAt));
+
+        return new IssuedRefreshToken(token, session.getId());
     }
 
     @Transactional
     public LoginResponse refresh(String refreshToken) {
         byte[] tokenBytes = decodeRefreshToken(refreshToken);
-
         RefreshSession session = repository.findByTokenHash(hashToken(tokenBytes))
                 .orElseThrow(InvalidRefreshTokenException::new);
 
@@ -74,10 +76,23 @@ public class RefreshTokenService {
         }
 
         session.revoke(Instant.now());
-        String accessToken = accessTokenService.createAccessToken(account);
-        String newRefreshToken = createRefreshToken(account.getId());
 
-        return new LoginResponse(accessToken, newRefreshToken);
+        IssuedRefreshToken issued = createRefreshToken(account.getId());
+        String accessToken = accessTokenService.createAccessToken(account, issued.sessionId());
+
+        return new LoginResponse(accessToken, issued.token());
+    }
+
+    @Transactional
+    public void logout(String refreshToken) {
+        byte[] tokenBytes = decodeRefreshToken(refreshToken);
+        RefreshSession session = repository.findByTokenHash(hashToken(tokenBytes))
+                .orElseThrow(InvalidRefreshTokenException::new);
+
+        Instant now = Instant.now();
+        if (session.isUsableAt(now)) {
+            session.revoke(now);
+        }
     }
 
     private byte[] decodeRefreshToken(String token) {
@@ -109,17 +124,6 @@ public class RefreshTokenService {
             return HexFormat.of().formatHex(hash);
         } catch (NoSuchAlgorithmException exception) {
             throw new IllegalStateException("SHA-256 is unavailable", exception);
-        }
-    }
-    @Transactional
-    public void logout(String refreshToken) {
-        byte[] tokenBytes = decodeRefreshToken(refreshToken);
-        RefreshSession session = repository.findByTokenHash(hashToken(tokenBytes))
-                .orElseThrow(InvalidRefreshTokenException::new);
-
-        Instant now = Instant.now();
-        if (session.isUsableAt(now)) {
-            session.revoke(now);
         }
     }
 }
