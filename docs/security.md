@@ -1,8 +1,9 @@
 # Sécurité réellement appliquée
 
 Cette documentation décrit `saraabbih1/AffiliatLink`. Le modèle local `AuthAccount` /
-`RefreshSession` est conservé. Le Brief 5 officiel manque encore ; les tickets d'un autre
-dépôt constituent uniquement du contexte et ne définissent ni les entités ni les durées ici.
+`RefreshSession` est conservé. Le [brief officiel](brief5-official.md), communiqué le
+6 décembre 2026, est la référence ; les tickets d'un autre dépôt constituent uniquement
+du contexte et ne définissent ni les entités ni les durées ici.
 
 ## Configuration et contrats d'authentification
 
@@ -63,6 +64,10 @@ classDiagram
         Long advertiserId
         String title
     }
+    class Campaign {
+        Long id
+        CampaignStatus status
+    }
     class CurrentActor {
         <<interface>>
         requireAdvertiserProfileId() Long
@@ -70,13 +75,16 @@ classDiagram
     }
     class SecurityCurrentActor
     class OfferService
+    class CampaignService
     AuthAccount "1" --> "0..*" RefreshSession : accountId
     AuthAccount ..> Profile : profileId
     Profile <|-- Publisher
     Profile <|-- Advertiser
     Offer ..> Advertiser : advertiserId
+    Offer "1" <-- "0..*" Campaign : offer
     CurrentActor <|.. SecurityCurrentActor
     OfferService ..> CurrentActor
+    CampaignService ..> CurrentActor : création uniquement
 ```
 
 Les liens entre modules reposent sur des identifiants et des contrats publics. `profile`
@@ -99,6 +107,13 @@ dans la même transaction. Le nouvel access référence cette nouvelle ligne. L'
 access et l'ancien refresh sont refusés ; un rejeu ne révoque pas la nouvelle ligne.
 Chaque rotation démarre actuellement une nouvelle période de 7 jours.
 
+Le serveur fournit l'opération de renouvellement. Aucun client de production dans ce
+dépôt ne la déclenche automatiquement pendant l'utilisation. Le périmètre API seul est
+confirmé par l'utilisateur ; [l'intégration automatique côté client](client-refresh.md)
+est documentée. Un client remplacera la paire en mémoire et sérialisera ses demandes de
+refresh ; les tests de concurrence vérifient le refus d'une seconde consommation. Une
+démonstration dans une interface reste à confirmer avec le formateur si elle est exigée.
+
 Le logout d'une preuve connue est idempotent (204), y compris après révocation. Une preuve
 inconnue ou mal formée donne 401, une preuve vide 400. La session concernée perd ses accès ;
 les autres connexions du compte restent utilisables. Le compte et le profil sont relus à
@@ -106,6 +121,29 @@ chaque accès : un profil inactif ou un compte désactivé donne 401. Leur chang
 ne remplace pas ici la révocation persistée de toutes les sessions.
 
 ## Chaîne de sécurité et refus
+
+La chaîne ci-dessous est celle de `FilterChainProxy`, dans son ordre d'exécution, sur
+Spring Security 7.1.1. `SecurityDemoIT` l'extrait de l'application avec serveur réel dans
+`target/security-runtime-filter-chain.txt` ; `SecurityFilterChainTest` produit aussi une
+capture de sa tranche MVC dans `target/security-filter-chain.txt`. Les filtres Servlet
+généraux du conteneur ne font pas partie de cette liste Spring Security.
+
+```mermaid
+flowchart TD
+    A[DisableEncodeUrlFilter] --> B[WebAsyncManagerIntegrationFilter]
+    B --> C[SecurityContextHolderFilter]
+    C --> D[HeaderWriterFilter]
+    D --> E[OAuth2ProtectedResourceMetadataFilter]
+    E --> F[BearerTokenAuthenticationFilter : JWT]
+    F --> G[SecurityContextHolderAwareRequestFilter]
+    G --> H[AnonymousAuthenticationFilter]
+    H --> I[SessionManagementFilter]
+    I --> J[ExceptionTranslationFilter]
+    J --> K[AuthorizationFilter]
+    K --> L[DispatcherServlet puis contrôleur]
+```
+
+Le parcours détaillé d'authentification et de contrôle métier est :
 
 ```mermaid
 flowchart TD
@@ -124,12 +162,21 @@ flowchart TD
     CurrentActor -->|propriétaire| Mutation[Modification de l'offre et des tags]
 ```
 
-Le filtre JWT est celui du resource server Spring Security, pas un filtre personnalisé.
-Les requêtes protégées sans bearer arrivent au contrôle d'autorisation sans identité
-authentifiée et donnent 401. Les refus conservent `application/problem+json`, `status`,
+Le filtre JWT est celui du resource server Spring Security. Avec un bearer invalide,
+son gestionnaire d'échec appelle directement l'entry point : 401 avant MVC, sans passer
+par ExceptionTranslationFilter. Sans bearer, le filtre poursuit ; AnonymousAuthenticationFilter
+fournit une identité anonyme, AuthorizationFilter refuse, puis ExceptionTranslationFilter
+appelle l'entry point : 401. Avec une identité valide mais un rôle insuffisant, le refus
+d'AuthorizationFilter remonte à ExceptionTranslationFilter et à l'AccessDeniedHandler : 403.
+Si le rôle autorise la route, le contrôleur appelle le service ; une propriété étrangère
+lève ForbiddenOperationException, traduite par GlobalExceptionHandler en 403 avant mutation.
+Les refus conservent `application/problem+json`, `status`,
 `title` et `detail`, avec des messages génériques. Le `SecurityContext` ne repose pas sur
 une HttpSession : configuration STATELESS et cache des requêtes désactivé. Les contrôles
-en base sur RefreshSession restent nécessaires. Form login, Basic et logout implicite sont
+en base sur RefreshSession restent nécessaires. La présence de SessionManagementFilter
+dans la chaîne ne signifie donc pas que l'identité est conservée dans une HttpSession.
+OAuth2ProtectedResourceMetadataFilter sert la métadonnée du resource server et ne valide
+pas le JWT métier. Form login, Basic et logout implicite sont
 désactivés ; le transport de l'access utilise explicitement Authorization.
 
 ## Matrice appliquée dans le code
@@ -150,8 +197,9 @@ désactivés ; le transport de l'access utilise explicitement Authorization.
 La création d'une campagne vérifie le propriétaire de son offre avant toute écriture.
 Les droits de modification et de changement de statut des campagnes restent à confirmer. Une route
 protégée sans access valide donne 401 ; une identité valide sans le droit requis donne 403.
-Cette matrice décrit le code et les tests disponibles ; sa conformité complète au brief
-officiel n'est pas déclarée.
+Le brief officiel ne donne pas de matrice exhaustive route par route. Cette matrice est
+le choix local vérifié par les tests ; les droits de campagnes laissés ouverts par
+l'utilisateur ne sont pas étendus sans confirmation.
 
 ## Contrat de propriété des offres
 
@@ -159,7 +207,8 @@ Le DTO de création conserve son champ `advertiserId` obligatoire et positif pou
 compatibilité avec l'API existante. Cette valeur ne choisit jamais le propriétaire.
 `OfferService.create` construit les données confiées au mapper avec le `profileId` issu
 de l'identité ADVERTISER validée et vérifie que ce profil est actif. La suppression ou le
-caractère facultatif du champ attend une confirmation du contrat officiel.
+caractère facultatif du champ serait une évolution de contrat à confirmer : le brief
+officiel ne fixe pas la forme du DTO, seulement l'impossibilité d'usurper un propriétaire.
 
 Le PUT attend title, landingUrl et niche, ainsi que description et tags si nécessaires.
 Le propriétaire enregistré est immuable par ce DTO. Après lecture de l'offre,

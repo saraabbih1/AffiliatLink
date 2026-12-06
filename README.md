@@ -30,8 +30,7 @@ En environnement partagé, fournir une clé stable par configuration externe. `D
 est obligatoire pour le démarrage local et Compose et doit correspondre au volume
 PostgreSQL existant ; fournir une variable ne change pas le mot de passe de cette base.
 Les tests génèrent leur propre mot de passe PostgreSQL, sans demander cette saisie.
-Un changement
-de clé invalide les anciens access tokens. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` et les
+Un changement de clé invalide les anciens access tokens. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` et les
 variables SMTP permettent d'adapter la configuration locale sans versionner de secrets.
 
 ## Tests
@@ -41,8 +40,8 @@ Java 17 et Docker sont nécessaires. Depuis la racine du dépôt :
 ```powershell
 mvn clean verify
 # Ou utiliser le wrapper : .\mvnw.cmd clean verify
-# Démonstration ciblée avec HTTP réel et PostgreSQL isolé :
-mvn '-Dit.test=AuthenticationRegressionIT,SecurityIT,LogoutIT,OfferOwnershipIT' verify
+# Démonstration ordonnée avec HTTP réel et PostgreSQL isolé :
+mvn '-Dit.test=SecurityDemoIT,CampaignCreationOwnershipIT' verify
 ```
 
 Les tests génèrent leur propre clé et leurs mots de passe en mémoire. Testcontainers
@@ -54,8 +53,10 @@ sur un port aléatoire. Les résultats sont dans `target/surefire-reports` et
 
 La [documentation de sécurité](docs/security.md) décrit le modèle réellement utilisé,
 la matrice des routes, les diagrammes éditables, le contrat de création des offres et
-le parcours login/refresh/logout. Le [bilan de validation et la démo](docs/brief5-validation.md)
-associent les scénarios exécutés aux tests et aux PR intégrées.
+le parcours login/refresh/logout. La [matrice de conformité au brief officiel](docs/brief5-compliance.md)
+associe chaque exigence au code, aux tests nommés et aux PR. Le [plan de démonstration](docs/demo.md)
+prépare les séquences chronométrées. La [revue Jira](docs/brief5-jira-review.md) propose des
+corrections sans changer les tickets existants.
 
 Les mots de passe utilisent PBKDF2. L'access JWT HS256 dure 15 minutes ; le refresh est
 une preuve opaque associée à `RefreshSession`, conservée sous forme d'empreinte et
@@ -67,8 +68,29 @@ Un `PUT /api/offres/{id}` autorise seulement l'ADVERTISER propriétaire. À la c
 l'identifiant du profil authentifié impose le propriétaire, même si le client fournit
 un autre `advertiserId`. Les refus d'authentification donnent 401, ceux d'autorisation 403.
 
-Le Brief 5 officiel n'a pas encore été retrouvé. Les critères dépendant de sa matrice
-complète restent à confirmer ; les tickets d'un autre dépôt ne remplacent pas ce brief.
+Le [Brief 5 officiel communiqué le 6 décembre 2026](docs/brief5-official.md) est la référence.
+La création d'une campagne donne 201 pour le propriétaire de l'offre et 403 pour un autre
+advertiser, sans insertion. Les droits de modification et de statut des campagnes restent
+à confirmer ; ces routes sont refusées par défaut. Le renouvellement via l'API est testé,
+et le [déclenchement automatique côté client est documenté](docs/client-refresh.md),
+conformément au périmètre API seul confirmé par l'utilisateur. Si une interface est exigée
+pour l'évaluation, ce point reste à confirmer avec le formateur. La validation orale reste humaine.
+
+### Sources et décisions de sécurité
+
+| Choix local | Justification et documentation consultée |
+|---|---|
+| PBKDF2 via PasswordEncoder | Hachage adaptatif salé, comparaison par l'encodeur ; [stockage des mots de passe](https://docs.spring.io/spring-security/reference/features/authentication/password-storage.html). |
+| JWT HS256, clé externe, durée de 15 minutes | Émission et validation partagent les paramètres ; [resource server JWT](https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html), [configuration externe](https://docs.spring.io/spring-boot/reference/features/external-config.html). La durée est notre choix, pas une valeur imposée par ces documents. |
+| Refresh opaque aléatoire, empreinte SHA-256, rotation | La preuve n'a pas besoin de porter des claims ; [RFC 6749 §1.5](https://www.rfc-editor.org/rfc/rfc6749#section-1.5). Ce backend n'est pas présenté comme un serveur OAuth complet ni comme une implémentation de toutes les politiques RFC 9700. |
+| Rotation transactionnelle sous verrou | Empêche deux consommations concurrentes ; [verrouillage JPA](https://docs.spring.io/spring-data/jpa/reference/jpa/locking.html), [rollback](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/rolling-back.html). |
+| Rôles dans la chaîne, propriété dans les services | Refus avant MVC pour le rôle ; contrôle profileId/propriétaire avant mutation ; [autorisation HTTP](https://docs.spring.io/spring-security/reference/servlet/authorization/authorize-http-requests.html), [architecture des filtres](https://docs.spring.io/spring-security/reference/servlet/architecture.html). |
+| Frontières par contrats publics | Identifiants et CurrentActor évitent les imports d'entités internes ; [vérification Modulith](https://docs.spring.io/spring-modulith/reference/verification.html). |
+| Confidentialité des diagnostics | DTO masqués, erreurs SQL détaillées désactivées ; [journalisation Spring Boot](https://docs.spring.io/spring-boot/reference/features/logging.html). |
+
+Les références en ligne peuvent décrire une version plus récente. La chaîne documentée
+est extraite de l'application testée (Spring Boot 4.1.1, Spring Security 7.1.1), sans
+déduire sa liste de filtres d'un exemple de documentation.
 
 ## Architecture
 
@@ -85,20 +107,23 @@ complète restent à confirmer ; les tickets d'un autre dépôt ne remplacent pa
 
 ## API
 
-| Méthode | URL | Succès |
-|---|---|---|
-| POST | `/api/publishers` | 201 |
-| GET | `/api/publishers` ou `/api/publishers/{id}` | 200 |
-| POST | `/api/advertisers` | 201 |
-| GET | `/api/advertisers` ou `/api/advertisers/{id}` | 200 |
-| PATCH | `/api/admin/profiles/{id}/status` | 204 |
-| POST | `/api/offres` | 201 |
-| PUT | `/api/offres/{id}` | 200 |
-| GET | `/api/offres/{id}` avec campagnes | 200 |
-| GET | `/api/offres?niche=TECH&advertiserId=1&tag=java&keyword=formation&page=0&size=10&sort=title,asc` | 200 |
-| POST | `/api/offres/{id}/campaigns` | 201 |
-| GET | `/api/campaigns?status=ACTIVE` | 200 |
-| PATCH | `/api/campaigns/{id}/status` | 204 |
+| Méthode | URL | Résultat nominal | Accès |
+|---|---|---|---|
+| POST | `/api/auth/login` | 200 | Public ; compte actif et credentials valides |
+| POST | `/api/auth/refresh` | 200 | Public ; preuve refresh valide dans le JSON |
+| POST | `/api/auth/logout` | 204 | Public ; preuve refresh connue dans le JSON |
+| POST | `/api/publishers` | 201 | Public, inscription |
+| GET | `/api/publishers` ou `/api/publishers/{id}` | 200 | ADMIN |
+| POST | `/api/advertisers` | 201 | Public, inscription |
+| GET | `/api/advertisers` ou `/api/advertisers/{id}` | 200 | ADMIN |
+| PATCH | `/api/admin/profiles/{id}/status` | 204 | ADMIN |
+| POST | `/api/offres` | 201 | ADVERTISER, propriétaire imposé |
+| PUT | `/api/offres/{id}` | 200 | ADVERTISER propriétaire |
+| GET | `/api/offres/{id}` avec campagnes | 200 | Les trois rôles authentifiés |
+| GET | `/api/offres?niche=TECH&advertiserId=1&tag=java&keyword=formation&page=0&size=10&sort=title,asc` | 200 | Les trois rôles authentifiés |
+| POST | `/api/offres/{id}/campaigns` | 201 | ADVERTISER propriétaire de l'offre |
+| GET | `/api/campaigns?status=ACTIVE` | 200 | ADMIN |
+| PATCH | `/api/campaigns/{id}/status` | 403 avec identité valide | Refus par défaut ; permission à confirmer |
 
 Les PATCH attendent un objet JSON tel que `{"status":"ACTIVE"}`.
 Le DTO Java correspondant aux campagnes est `UpdateCampaignStatusRequest`.
@@ -108,9 +133,10 @@ invalide, 404 pour une ressource absente et 409 pour une règle métier ou un co
 
 ### Comprendre les erreurs
 
-Toutes les erreurs gérées par l'API utilisent `application/problem+json` avec `status`, `title`,
-`detail`, `instance` (le chemin demandé) et un `code` stable. La validation renvoie toutes les
-erreurs de champs dans `errors`, sans recopier leurs valeurs :
+Les erreurs gérées utilisent `application/problem+json` avec `status`, `title` et `detail`.
+Les erreurs métier/validation ajoutent `instance` et un `code` ; les réponses 401/403
+produites directement par les filtres restent génériques et n'ajoutent pas ces deux champs.
+La validation renvoie toutes les erreurs de champs dans `errors`, sans recopier leurs valeurs :
 
 ```json
 {
@@ -126,6 +152,8 @@ erreurs de champs dans `errors`, sans recopier leurs valeurs :
 
 | Statut | Code courant | Action |
 |---|---|---|
+| 401 | Refus d'authentification | Fournir un access valide ; renouveler seulement si la preuve refresh reste valide |
+| 403 | Refus d'autorisation | Vérifier le rôle ou le propriétaire ; refresh ne donne pas de droits supplémentaires |
 | 400 | VALIDATION_ERROR | Corriger les champs de `errors` |
 | 400 | INVALID_JSON | Vérifier le JSON, les types, dates et enums |
 | 404 | RESOURCE_NOT_FOUND | Vérifier l'URL ou l'identifiant |
@@ -142,7 +170,9 @@ Les erreurs internes ne sont pas présentées comme des erreurs de saisie. Leur 
 les détails techniques et fournit un `errorId` également présent dans les logs.
 
 Comptes : PENDING → ACTIVE, ACTIVE → SUSPENDED, SUSPENDED → ACTIVE. Aucune suppression.
-Campagnes : DRAFT → ACTIVE, ACTIVE → PAUSED/ENDED, PAUSED → ACTIVE/ENDED. ENDED est terminal.
+Le modèle interne des campagnes autorise DRAFT → ACTIVE, ACTIVE → PAUSED/ENDED,
+PAUSED → ACTIVE/ENDED ; ENDED est terminal. L'écriture HTTP de leur statut reste refusée
+jusqu'à confirmation des permissions.
 Une campagne expirée ne peut pas être activée. L'activation vérifie l'annonceur et verrouille
 l'offre : pause de l'ancienne campagne et activation de la nouvelle dans une seule transaction.
 
