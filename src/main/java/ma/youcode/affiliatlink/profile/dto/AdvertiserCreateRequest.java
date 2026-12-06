@@ -12,4 +12,9 @@ public record AdvertiserCreateRequest(
         @NotBlank @Size(max = 150) String companyName,
         @NotBlank @Size(max = 100) String sector,
         @URL @Size(max = 255) String website
-) {}
+) {
+    @Override
+    public String toString() {
+        return "AdvertiserCreateRequest[REDACTED]";
+    }
+}

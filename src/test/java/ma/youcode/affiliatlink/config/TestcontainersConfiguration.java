@@ -10,6 +10,17 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 public class TestcontainersConfiguration {
 
     @Bean
+    org.springframework.test.context.DynamicPropertyRegistrar testProperties() {
+        byte[] key = new byte[32];
+        new java.security.SecureRandom().nextBytes(key);
+        String encoded = java.util.Base64.getEncoder().encodeToString(key);
+        return registry -> {
+            registry.add("AUTH_JWT_SECRET", () -> encoded);
+            registry.add("spring.docker.compose.enabled", () -> "false");
+        };
+    }
+
+    @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer("postgres:17")

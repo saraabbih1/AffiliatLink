@@ -111,4 +111,15 @@ public class RefreshTokenService {
             throw new IllegalStateException("SHA-256 is unavailable", exception);
         }
     }
+    @Transactional
+    public void logout(String refreshToken) {
+        byte[] tokenBytes = decodeRefreshToken(refreshToken);
+        RefreshSession session = repository.findByTokenHash(hashToken(tokenBytes))
+                .orElseThrow(InvalidRefreshTokenException::new);
+
+        Instant now = Instant.now();
+        if (session.isUsableAt(now)) {
+            session.revoke(now);
+        }
+    }
 }
