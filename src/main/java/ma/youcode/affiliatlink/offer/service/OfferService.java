@@ -9,6 +9,7 @@ import ma.youcode.affiliatlink.offer.mapper.CampaignMapper;
 
 
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
+import ma.youcode.affiliatlink.common.CurrentActor;
 import ma.youcode.affiliatlink.offer.OfferApi;
 import ma.youcode.affiliatlink.offer.dto.CreateOfferRequest;
 import ma.youcode.affiliatlink.offer.dto.OfferResponse;
@@ -39,6 +40,7 @@ public class OfferService implements OfferApi {
     private final ProfileApi profileApi;
     private final CampaignRepository campaignRepository;
     private final CampaignMapper campaignMapper;
+    private final CurrentActor currentActor;
 
     public OfferService(
             OfferRepository offerRepository,
@@ -46,20 +48,25 @@ public class OfferService implements OfferApi {
             OfferMapper offerMapper,
             ProfileApi profileApi,
             CampaignRepository campaignRepository,
-            CampaignMapper campaignMapper) {
+            CampaignMapper campaignMapper,
+            CurrentActor currentActor) {
         this.offerRepository = offerRepository;
         this.tagRepository = tagRepository;
         this.offerMapper = offerMapper;
         this.profileApi = profileApi;
         this.campaignRepository = campaignRepository;
         this.campaignMapper = campaignMapper;
+        this.currentActor = currentActor;
     }
 
     @Transactional
     public OfferResponse create(CreateOfferRequest request) {
-        profileApi.requireActiveAdvertiser(request.advertiserId());
+        Long advertiserId = currentActor.requireAdvertiserProfileId();
+        profileApi.requireActiveAdvertiser(advertiserId);
 
-        Offer offer = offerMapper.toEntity(request);
+        CreateOfferRequest ownedRequest = new CreateOfferRequest(advertiserId, request.title(),
+                request.description(), request.landingUrl(), request.niche(), request.tags());
+        Offer offer = offerMapper.toEntity(ownedRequest);
         offer.setTags(resolveTags(request.tags()));
 
         Offer savedOffer = offerRepository.save(offer);
@@ -74,6 +81,7 @@ public class OfferService implements OfferApi {
                         "Offer not found with id: " + id
                 ));
 
+        currentActor.requireOwnership(offer.getAdvertiserId());
         offerMapper.updateEntity(request, offer);
         offer.setTags(resolveTags(request.tags()));
 
