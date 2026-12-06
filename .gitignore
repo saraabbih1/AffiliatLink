@@ -34,3 +34,7 @@ build/
 
 # Application logs
 logs/
+
+# Local external credentials
+.env
+.env.*

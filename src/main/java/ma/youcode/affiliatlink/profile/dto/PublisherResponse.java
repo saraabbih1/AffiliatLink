@@ -16,4 +16,8 @@ public record PublisherResponse(
         String bio,
         String country
 ) {
+    @Override
+    public String toString() {
+        return "PublisherResponse[REDACTED]";
+    }
 }

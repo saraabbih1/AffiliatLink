@@ -7,6 +7,9 @@ Backend Java 17 / Spring Boot, PostgreSQL, Flyway, MapStruct et Spring Modulith.
 Prérequis : Java 17 et Docker Desktop démarré.
 
 ```powershell
+# Mot de passe du PostgreSQL existant, saisi sans affichage.
+$dbSecret = Read-Host 'DB_PASSWORD' -AsSecureString
+$env:DB_PASSWORD = [System.Net.NetworkCredential]::new('', $dbSecret).Password
 # Clé de développement pour cette exécution, conservée uniquement en mémoire.
 $jwtBytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
@@ -23,7 +26,11 @@ Les emails de développement sont capturés dans Mailpit : `http://localhost:802
 Pour lancer le JAR, démarrer d'abord les services avec `docker compose up -d`.
 
 `AUTH_JWT_SECRET` est obligatoire : une clé Base64 d'au moins 32 octets après décodage.
-En environnement partagé, fournir une clé stable par configuration externe. Un changement
+En environnement partagé, fournir une clé stable par configuration externe. `DB_PASSWORD`
+est obligatoire pour le démarrage local et Compose et doit correspondre au volume
+PostgreSQL existant ; fournir une variable ne change pas le mot de passe de cette base.
+Les tests génèrent leur propre mot de passe PostgreSQL, sans demander cette saisie.
+Un changement
 de clé invalide les anciens access tokens. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` et les
 variables SMTP permettent d'adapter la configuration locale sans versionner de secrets.
 

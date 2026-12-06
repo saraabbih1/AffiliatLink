@@ -12,4 +12,9 @@ public record AdvertiserResponse(
         String companyName,
         String sector,
         String website
-) {}
+) {
+    @Override
+    public String toString() {
+        return "AdvertiserResponse[REDACTED]";
+    }
+}
