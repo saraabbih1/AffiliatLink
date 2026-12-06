@@ -32,12 +32,13 @@ class ProfileIntegrationIT {
 
         String json = """
                 {
+                    "password": "%s",
                     "email": "integration-advertiser@test.com",
                     "companyName": "Integration Company",
                     "sector": "Technology",
                     "website": "https://example.com"
                 }
-                """;
+                """.formatted(java.util.UUID.randomUUID().toString());
 
         mockMvc.perform(post("/api/advertisers")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -52,11 +53,12 @@ class ProfileIntegrationIT {
     void shouldRejectDuplicateEmail() throws Exception {
         String json = """
             {
+                "password": "%s",
                 "email": "duplicate-integration@test.com",
                 "companyName": "Test Company",
                 "sector": "Technology"
             }
-            """;
+            """.formatted(java.util.UUID.randomUUID().toString());
         mockMvc.perform(post("/api/advertisers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(json))
@@ -70,11 +72,12 @@ class ProfileIntegrationIT {
     void shouldRetrieveAdvertiserById() throws Exception {
         String json = """
             {
+                "password": "%s",
                 "email": "get-advertiser@test.com",
                 "companyName": "Get Test Company",
                 "sector": "Technology"
             }
-            """;
+            """.formatted(java.util.UUID.randomUUID().toString());
 
         String response = mockMvc.perform(post("/api/advertisers")
                         .contentType(MediaType.APPLICATION_JSON)

@@ -25,23 +25,10 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
-@Testcontainers
+@org.springframework.context.annotation.Import(ma.youcode.affiliatlink.config.TestcontainersConfiguration.class)
 @ActiveProfiles("test")
 @Transactional
 class OfferRepositoryIT {
-
-    @Container
-    static PostgreSQLContainer<?> postgres =
-            new PostgreSQLContainer<>("postgres:17");
-
-    @DynamicPropertySource
-    static void configureDatabase(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("spring.docker.compose.enabled", () -> "false");
-    }
 
     @Autowired
     private OfferRepository offerRepository;

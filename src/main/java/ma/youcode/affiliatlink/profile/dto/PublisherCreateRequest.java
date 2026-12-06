@@ -16,4 +16,8 @@ public record PublisherCreateRequest(
         @Size(max = 1000) String bio,
         @NotBlank @Size(max = 100) String country
 ) {
+    @Override
+    public String toString() {
+        return "PublisherCreateRequest[REDACTED]";
+    }
 }
