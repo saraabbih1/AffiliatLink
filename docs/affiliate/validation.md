@@ -20,3 +20,5 @@ Le test PENDING métier retourne bien BusinessRuleException (409). Le test HTTP 
 | US5 PostgreSQL/HTTP | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=CommissionDecisionIT | 3/3 ; restitution, 400/401/403/404/409 ; décisions opposées concurrentes 200/409 |
 | US6 unitaires | -o -Dtest=PerformanceServiceTest,ModularityTest test | 7/7 ; agrégations par statut, isolation et bornes de pagination |
 | US6 PostgreSQL/HTTP | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=PerformanceIT | 2/2 ; 3 clics, 2 conversions, 50 validés/50 refusés/950 disponibles, pages stables, accès étrangers 403, entrées invalides 400 |
+| US7 unitaires | -o -Dtest=PostbackRateLimiterTest,PostbackRateLimitHttpTest,ModularityTest test | 8/8 ; 100 appels concurrents, isolation advertiser, reprise et 429 avant validation |
+| US7 PostgreSQL/HTTP | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=RateLimitingIT | 2/2 ; cinq 200 puis 429/Retry-After/ProblemDetail, autre marque indépendante, reprise par horloge et concurrence |
