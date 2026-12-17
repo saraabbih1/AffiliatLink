@@ -45,10 +45,21 @@ class LoginServiceTest {
     }
 
     @ParameterizedTest @EnumSource(value = Role.class, names = {"PUBLISHER", "ADVERTISER"})
-    void pendingOrSuspendedProfileCannotAuthenticate(Role role) {
+    void suspendedPublisherOrPendingAdvertiserCannotAuthenticate(Role role) {
         stored(role, 88L);
         when(profiles.isActive(88L)).thenReturn(false);
         refused();
+    }
+
+    @Test void pendingPublisherCanLogInWithoutGeneralOrRefreshEligibility() {
+        // Arrange
+        var account = stored(Role.PUBLISHER, 88L);
+        when(profiles.isActive(88L)).thenReturn(false);
+        when(profiles.isPendingPublisher(88L)).thenReturn(true);
+        // Act / Assert
+        assertThat(service.authenticate(request())).isSameAs(account);
+        assertThat(service.canLogIn(account)).isFalse();
+        assertThat(service.isPendingPublisher(account)).isTrue();
     }
 
     @Test void disabledAccountIsRefusedBeforeProfileLookup() {

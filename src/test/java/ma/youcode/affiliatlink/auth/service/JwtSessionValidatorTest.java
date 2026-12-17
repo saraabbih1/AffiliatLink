@@ -20,7 +20,8 @@ class JwtSessionValidatorTest {
     final RefreshSessionRepository sessions = mock(RefreshSessionRepository.class);
     final AuthAccountRepository accounts = mock(AuthAccountRepository.class);
     final LoginService login = mock(LoginService.class);
-    final JwtSessionValidator validator = new JwtSessionValidator(sessions, accounts, login);
+    final PendingPublisherParticipationAccess pendingParticipation = mock(PendingPublisherParticipationAccess.class);
+    final JwtSessionValidator validator = new JwtSessionValidator(sessions, accounts, login, pendingParticipation);
 
     @Test void matchingUsableSessionAccountRoleAndProfileAreAccepted() {
         usableSession();
