@@ -24,6 +24,23 @@ class SecurityCurrentActorTest {
         assertThatThrownBy(() -> actor.requireOwnership(42L)).isInstanceOf(ForbiddenOperationException.class);
     }
 
+    @Test void publisherUsesTheProfileClaimInsteadOfTheAccountSubject() {
+        // Arrange
+        authenticated("PUBLISHER", 91L);
+        // Act
+        Long publisherId = actor.requirePublisherProfileId();
+        // Assert
+        assertThat(publisherId).isEqualTo(91L);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ADVERTISER", "ADMIN"})
+    void anotherRoleCannotSupplyAPublisher(String role) {
+        // Arrange
+        authenticated(role, 91L);
+        // Act / Assert
+        assertThatThrownBy(actor::requirePublisherProfileId).isInstanceOf(ForbiddenOperationException.class);
+    }
+
     @Test void missingAuthenticationCannotSupplyAnActor() {
         assertThatThrownBy(actor::requireAdvertiserProfileId).isInstanceOf(ForbiddenOperationException.class);
     }
