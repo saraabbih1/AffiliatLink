@@ -12,6 +12,13 @@ import java.util.List;
 
 @Repository
 public interface CampaignRepository extends JpaRepository<Campaign, Long> {
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from Campaign c where c.id = :id")
+    Optional<Campaign> findByIdForBudgetUpdate(Long id);
+
+    org.springframework.data.domain.Page<Campaign> findByOffer_AdvertiserId(
+            Long advertiserId, org.springframework.data.domain.Pageable pageable);
+
     @Query("select c from Campaign c where c.offer.id = :offerId and c.status = :status")
     List<Campaign> findByOfferIdAndStatus(
             Long offerId,
