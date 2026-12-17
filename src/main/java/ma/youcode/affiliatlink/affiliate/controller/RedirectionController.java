@@ -4,6 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import ma.youcode.affiliatlink.affiliate.service.TrackingService;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,7 +28,7 @@ public class RedirectionController {
         URI destination = trackingService.track(code, request.getRemoteAddr());
 
         return ResponseEntity.status(HttpStatus.FOUND)
-                .cacheControl(org.springframework.http.CacheControl.noStore())
+                .cacheControl(CacheControl.noStore())
                 .location(destination)
                 .build();
     }

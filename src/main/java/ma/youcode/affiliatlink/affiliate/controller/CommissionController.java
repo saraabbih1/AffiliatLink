@@ -2,9 +2,11 @@ package ma.youcode.affiliatlink.affiliate.controller;
 
 import jakarta.validation.Valid;
 
+import ma.youcode.affiliatlink.affiliate.dto.CommissionDecisionRequest;
 import ma.youcode.affiliatlink.affiliate.dto.CommissionResponse;
 import ma.youcode.affiliatlink.affiliate.dto.RejectCommissionRequest;
 import ma.youcode.affiliatlink.affiliate.service.CommissionDecisionService;
+import ma.youcode.affiliatlink.common.InvalidRequestException;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -32,16 +34,12 @@ public class CommissionController {
     @PatchMapping("/{commissionId}")
     public ResponseEntity<CommissionResponse> decide(
             @PathVariable Long commissionId,
-            @Valid @RequestBody
-                    ma.youcode.affiliatlink.affiliate.dto.CommissionDecisionRequest request) {
-        if (request.decision()
-                == ma.youcode.affiliatlink.affiliate.dto.CommissionDecisionRequest.Decision
-                        .VALIDER) {
+            @Valid @RequestBody CommissionDecisionRequest request) {
+        if (request.decision() == CommissionDecisionRequest.Decision.VALIDER) {
             return ResponseEntity.ok(decisionService.approve(commissionId));
         }
         if (request.motif() == null || request.motif().isBlank()) {
-            throw new ma.youcode.affiliatlink.common.InvalidRequestException(
-                    "motif", "A rejection reason is required");
+            throw new InvalidRequestException("motif", "A rejection reason is required");
         }
         return ResponseEntity.ok(
                 decisionService.reject(commissionId, new RejectCommissionRequest(request.motif())));

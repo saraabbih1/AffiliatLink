@@ -1,5 +1,7 @@
 package ma.youcode.affiliatlink.offer.service;
 
+import jakarta.persistence.EntityManager;
+
 import ma.youcode.affiliatlink.common.BusinessRuleException;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
@@ -24,14 +26,16 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class CampaignQueryService implements CampaignApi {
 
-    private final jakarta.persistence.EntityManager entityManager;
+    private final EntityManager entityManager;
 
     private final CampaignRepository campaignRepository;
 
     private final ProfileApi profileApi;
 
-    public CampaignQueryService(CampaignRepository campaignRepository, ProfileApi profileApi,
-                                jakarta.persistence.EntityManager entityManager) {
+    public CampaignQueryService(
+            CampaignRepository campaignRepository,
+            ProfileApi profileApi,
+            EntityManager entityManager) {
         this.campaignRepository = campaignRepository;
         this.profileApi = profileApi;
         this.entityManager = entityManager;

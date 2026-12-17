@@ -4,6 +4,7 @@ import ma.youcode.affiliatlink.affiliate.entity.CommissionStatus;
 import ma.youcode.affiliatlink.affiliate.entity.ConversionType;
 import ma.youcode.affiliatlink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
+import ma.youcode.affiliatlink.common.InvalidRequestException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignPayoutModel;
 import ma.youcode.affiliatlink.offer.CampaignPayoutTerms;
@@ -59,7 +60,7 @@ public class BudgetService {
 
         if (terms.payoutModel() == CampaignPayoutModel.CPA_PERCENT) {
             if (saleAmount == null || saleAmount.signum() <= 0) {
-                throw new ma.youcode.affiliatlink.common.InvalidRequestException(
+                throw new InvalidRequestException(
                         "saleAmount", "A positive sale amount is required for CPA_PERCENT");
             }
 

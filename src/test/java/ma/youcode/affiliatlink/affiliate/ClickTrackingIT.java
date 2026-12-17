@@ -3,7 +3,6 @@ package ma.youcode.affiliatlink.affiliate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ma.youcode.affiliatlink.auth.enums.Role;
-import ma.youcode.affiliatlink.offer.dto.UpdateCampaignStatusRequest;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
 
 import org.junit.jupiter.api.Test;
@@ -40,7 +39,7 @@ class ClickTrackingIT extends AffiliateHttpSupport {
         var flags =
                 jdbc.queryForList(
                         "select billable from affiliate_clicks where participation_id=? order by"
-                            + " created_at",
+                                + " created_at",
                         Boolean.class,
                         participation.get("id").asLong());
         assertThat(flags).containsExactly(true, false);
@@ -53,7 +52,7 @@ class ClickTrackingIT extends AffiliateHttpSupport {
         // Arrange a first click fifteen minutes earlier; no real-time sleep.
         jdbc.update(
                 "update affiliate_clicks set created_at=? where participation_id=? and"
-                    + " billable=true",
+                        + " billable=true",
                 OffsetDateTime.now(ZoneOffset.UTC).minusMinutes(15),
                 participation.get("id").asLong());
         // Act / Assert
@@ -61,7 +60,7 @@ class ClickTrackingIT extends AffiliateHttpSupport {
         assertThat(
                         jdbc.queryForObject(
                                 "select count(*) from affiliate_clicks where participation_id=? and"
-                                    + " billable=true",
+                                        + " billable=true",
                                 Integer.class,
                                 participation.get("id").asLong()))
                 .isEqualTo(2);
@@ -70,10 +69,10 @@ class ClickTrackingIT extends AffiliateHttpSupport {
     @Test
     void unknownAndPausedLinksReturn404WithoutRecordingAnyClick() throws Exception {
         // Arrange
-        var campaign = campaign(account(Role.ADVERTISER), "CPL", "1000", "20");
+        var owner = account(Role.ADVERTISER);
+        var campaign = campaign(owner, "CPL", "1000", "20");
         var participation = join(account(Role.PUBLISHER), campaign);
-        campaigns.updateCampaignStatus(
-                campaign.id(), new UpdateCampaignStatusRequest(CampaignStatus.PAUSED));
+        changeCampaignStatus(owner, campaign.id(), CampaignStatus.PAUSED);
         // Act / Assert
         assertThat(request("GET", "/r/unknown", null, null).statusCode()).isEqualTo(404);
         assertThat(
@@ -110,7 +109,7 @@ class ClickTrackingIT extends AffiliateHttpSupport {
         assertThat(
                         jdbc.queryForObject(
                                 "select count(*) from affiliate_clicks where participation_id=? and"
-                                    + " billable=true",
+                                        + " billable=true",
                                 Integer.class,
                                 participation.get("id").asLong()))
                 .isEqualTo(1);
