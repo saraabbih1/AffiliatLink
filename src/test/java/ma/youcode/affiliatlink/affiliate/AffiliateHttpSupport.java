@@ -99,6 +99,20 @@ abstract class AffiliateHttpSupport extends HttpApiSupport {
                 201);
     }
 
+    protected long saleCommission(Session advertiser, java.util.UUID click, String order) throws Exception {
+        long conversionId = body(postback(advertiser, click, order, "SALE", null), 201).get("id").asLong();
+        return jdbc.queryForObject("select id from affiliate_commissions where conversion_id=?", Long.class, conversionId);
+    }
+
+    protected BigDecimal budgetCommitted(long campaignId) {
+        return jdbc.queryForObject("""
+                select coalesce(sum(c.amount),0) from affiliate_commissions c
+                join affiliate_clicks cl on cl.id=c.click_id
+                join affiliate_participations p on p.id=cl.participation_id
+                where p.campaign_id=? and c.status <> 'REFUSEE'
+                """, BigDecimal.class, campaignId);
+    }
+
     protected java.util.UUID click(String code) throws Exception {
         var response = request("GET", "/r/" + code, null, null);
         assertThat(response.statusCode()).isEqualTo(302);
