@@ -24,13 +24,17 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class CampaignQueryService implements CampaignApi {
 
+    private final jakarta.persistence.EntityManager entityManager;
+
     private final CampaignRepository campaignRepository;
 
     private final ProfileApi profileApi;
 
-    public CampaignQueryService(CampaignRepository campaignRepository, ProfileApi profileApi) {
+    public CampaignQueryService(CampaignRepository campaignRepository, ProfileApi profileApi,
+                                jakarta.persistence.EntityManager entityManager) {
         this.campaignRepository = campaignRepository;
         this.profileApi = profileApi;
+        this.entityManager = entityManager;
     }
 
     @Override
@@ -75,6 +79,8 @@ public class CampaignQueryService implements CampaignApi {
                                         new ResourceNotFoundException(
                                                 "Campaign not found with id: " + campaignId));
 
+        // A previous ownership lookup may have loaded an older managed instance before this lock.
+        entityManager.refresh(campaign);
         return payoutTerms(campaign);
     }
 
@@ -88,6 +94,7 @@ public class CampaignQueryService implements CampaignApi {
                                 () ->
                                         new ResourceNotFoundException(
                                                 "Campaign not found with id: " + campaignId));
+        entityManager.refresh(campaign);
         if (!spendAllowed(campaign)) {
             throw new BusinessRuleException("The campaign or its advertiser is not ACTIVE");
         }

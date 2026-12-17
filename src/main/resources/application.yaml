@@ -45,5 +45,8 @@ logging:
     name: logs/affiliatlink.log
 
 affiliatlink:
+  affiliate:
+    public-base-url: ${AFFILIATE_PUBLIC_BASE_URL:http://localhost:8081}
+    ip-hash-secret-base64: ${AFFILIATE_IP_HASH_SECRET_BASE64}
   notifications:
     from: ${NOTIFICATIONS_FROM:no-reply@affiliatlink.local}
