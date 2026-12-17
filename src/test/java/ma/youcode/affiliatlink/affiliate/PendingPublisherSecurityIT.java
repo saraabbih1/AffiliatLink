@@ -79,6 +79,12 @@ class PendingPublisherSecurityIT extends AffiliateHttpSupport {
         profiles.updateProfileStatus(publisherId, ProfileStatus.ACTIVE);
         assertThat(request("POST", route, null, token).statusCode()).isEqualTo(201);
         assertThat(request("GET", "/api/offres", null, token).statusCode()).isEqualTo(200);
+        // The failed PENDING refresh did not consume the proof; ACTIVE rotation remains available.
+        var refreshed = body(request("POST", "/api/auth/refresh",
+                Map.of("refreshToken", pair.get("refreshToken").asText()), null), 200);
+        problem(request("GET", "/api/offres", null, token), 401);
+        token = refreshed.get("accessToken").asText();
+        assertThat(request("GET", "/api/offres", null, token).statusCode()).isEqualTo(200);
         // Suspension must revoke the exception as well as all normal accesses.
         profiles.updateProfileStatus(publisherId, ProfileStatus.SUSPENDED);
         problem(request("POST", route, null, token), 401);
@@ -94,8 +100,28 @@ class PendingPublisherSecurityIT extends AffiliateHttpSupport {
                 request(
                         "POST",
                         "/api/auth/refresh",
-                        Map.of("refreshToken", pair.get("refreshToken").asText()),
+                        Map.of("refreshToken", refreshed.get("refreshToken").asText()),
                         null),
                 401);
+    }
+
+    @Test
+    void pendingStatusNeverBypassesPasswordOrDisabledAccountChecks() throws Exception {
+        // Arrange
+        var owner = account(Role.ADVERTISER);
+        var campaign = campaign(owner, "CPA_FIXED", "1000", "50");
+        String email = UUID.randomUUID() + "@example.test";
+        String password = UUID.randomUUID().toString();
+        var registration = body(request("POST", "/api/publishers", Map.of("email", email,
+                "password", password, "firstName", "Nora", "lastName", "Test", "niche", "TECH", "country", "MA"), null), 201);
+        // Act / Assert
+        problem(request("POST", "/api/auth/login", Map.of("email", email, "password", UUID.randomUUID().toString()), null), 401);
+        var pair = body(request("POST", "/api/auth/login", Map.of("email", email, "password", password), null), 200);
+        long profileId = registration.get("id").asLong();
+        jdbc.update("update auth_accounts set enabled=false where profile_id=?", profileId);
+        problem(request("POST", "/api/v1/campaigns/" + campaign.id() + "/participations", null, pair.get("accessToken").asText()), 401);
+        problem(request("POST", "/api/auth/login", Map.of("email", email, "password", password), null), 401);
+        problem(request("POST", "/api/auth/refresh", Map.of("refreshToken", pair.get("refreshToken").asText()), null), 401);
+        assertThat(jdbc.queryForObject("select count(*) from affiliate_participations where publisher_id=?", Integer.class, profileId)).isZero();
     }
 }
