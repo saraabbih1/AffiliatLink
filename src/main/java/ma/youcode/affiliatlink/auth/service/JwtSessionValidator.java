@@ -18,13 +18,16 @@ public class JwtSessionValidator implements OAuth2TokenValidator<Jwt> {
     private final RefreshSessionRepository sessionRepository;
     private final AuthAccountRepository accountRepository;
     private final LoginService loginService;
+    private final PendingPublisherParticipationAccess pendingParticipation;
 
     public JwtSessionValidator(RefreshSessionRepository sessionRepository,
                                AuthAccountRepository accountRepository,
-                               LoginService loginService) {
+                               LoginService loginService,
+                               PendingPublisherParticipationAccess pendingParticipation) {
         this.sessionRepository = sessionRepository;
         this.accountRepository = accountRepository;
         this.loginService = loginService;
+        this.pendingParticipation = pendingParticipation;
     }
 
     @Override
@@ -50,7 +53,7 @@ public class JwtSessionValidator implements OAuth2TokenValidator<Jwt> {
         }
 
         AuthAccount account = accountRepository.findById(accountId).orElse(null);
-        if (account == null || !loginService.canLogIn(account)) {
+        if (account == null || !(loginService.canLogIn(account) || pendingParticipation.permits(account))) {
             return invalidToken();
         }
 

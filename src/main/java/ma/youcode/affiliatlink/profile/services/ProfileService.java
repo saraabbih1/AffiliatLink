@@ -133,6 +133,14 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
     }
 
     @Override
+    public boolean isPendingPublisher(Long profileId) {
+        return profileRepository.findById(profileId)
+                .filter(Publisher.class::isInstance)
+                .map(profile -> profile.getStatus() == ProfileStatus.PENDING)
+                .orElse(false);
+    }
+
+    @Override
     public boolean advertiserExists(Long advertiserId) {
         return profileRepository.findById(advertiserId)
                 .filter(Advertiser.class::isInstance)

@@ -24,8 +24,12 @@ même transaction. Une entrée invalide donne 400, un email déjà utilisé 409.
 d'inscription n'exposent ni mot de passe ni hash et ne fournissent pas de token.
 
 Le login exige un compte enabled et un profil ACTIVE ; ADMIN enabled peut n'avoir aucun
-profil commercial. Mauvais identifiants, PENDING, SUSPENDED et compte désactivé donnent le
-même refus générique 401. `PasswordConfig` utilise PBKDF2, avec les paramètres Spring
+profil commercial. Exception US1 explicitement autorisée : un publisher PENDING peut
+obtenir le même JWT/session, mais celui-ci n’est accepté que pour POST participation,
+qui renvoie 409 via la règle métier. Les autres routes et le refresh restent refusés
+tant que le profil est PENDING. Un advertiser PENDING, tout profil SUSPENDED, un compte
+désactivé ou de mauvais identifiants gardent le refus générique 401.
+`PasswordConfig` utilise PBKDF2, avec les paramètres Spring
 Security v5.8 fournis par `Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8()`.
 
 Dans Postman, choisir No Auth sur login/refresh/logout et envoyer la preuve refresh dans
