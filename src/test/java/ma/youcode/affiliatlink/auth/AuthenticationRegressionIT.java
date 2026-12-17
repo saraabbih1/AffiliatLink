@@ -34,7 +34,16 @@ class AuthenticationRegressionIT extends HttpApiSupport {
             assertThat(account.getProfileId()).isEqualTo(registered.get("id").asLong());
             assertThat(passwords.matches(password, account.getPasswordHash())).isTrue();
             assertThat(account.getPasswordHash().equals(password)).isFalse();
-            problem(request("POST", "/api/auth/login", Map.of("email", email, "password", password), null), 401);
+            var pendingLogin = request("POST", "/api/auth/login", Map.of("email", email, "password", password), null);
+            if (role == Role.ADVERTISER) {
+                problem(pendingLogin, 401);
+            } else {
+                // Authorized US1 change: PENDING publishers receive a participation-only access JWT.
+                assertThat(pendingLogin.statusCode()).isEqualTo(200);
+                var limitedPair = json.readTree(pendingLogin.body());
+                problem(request("GET", "/api/offres", null, limitedPair.get("accessToken").asText()), 401);
+                problem(request("POST", "/api/auth/refresh", Map.of("refreshToken", limitedPair.get("refreshToken").asText()), null), 401);
+            }
             profiles.updateProfileStatus(account.getProfileId(), ProfileStatus.ACTIVE);
             var login = request("POST", "/api/auth/login", Map.of("email", email, "password", password), null);
             assertThat(login.statusCode()).isEqualTo(200);

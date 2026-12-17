@@ -66,6 +66,12 @@ sur POST participation ; SUSPENDED et toutes les autres routes restent bloqués.
 actuel refuse PENDING : une demande d’accord distincte a donc été envoyée avant toute
 modification de l’authentification ou de l’émission des jetons.
 
+Accord complémentaire reçu : le login PENDING publisher est autorisé avec le même JWT
+et une session existante du modèle principal. Seul POST participation accepte ce JWT
+tant que le profil reste PENDING ; le refresh reste interdit. Signature, claims, rôle,
+session, expiration et statut SUSPENDED gardent leurs contrôles. Aucun jeton spécial,
+aucun second mécanisme d’authentification et aucun contournement global de statut.
+
 L’utilisatrice autorise également PATCH /api/campaigns/{id}/status uniquement à
 l’advertiser actif propriétaire, avec identité JWT et contrôle de propriété dans le
 service : 401 sans JWT valide, 403 mauvais rôle/propriétaire, 404 campagne absente,
