@@ -64,6 +64,9 @@ public class SecurityConfig {
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/commissions/{commissionId}",
+                                "/api/v1/commissions/{commissionId}/validate",
+                                "/api/v1/commissions/{commissionId}/reject").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/postbacks").hasRole("ADVERTISER")
                         .requestMatchers(HttpMethod.GET, "/r/{code}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/campaigns/{campaignId}/participations")
