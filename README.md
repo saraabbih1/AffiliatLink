@@ -2,6 +2,27 @@
 
 Backend Java 17 / Spring Boot, PostgreSQL, Flyway, MapStruct et Spring Modulith.
 
+## Module affiliate — US1 à US8
+
+Participation avec identité JWT, redirection publique avec déduplication et IP hachée,
+postback idempotent, commissions CPC/CPL/CPA avec budget protégé contre la concurrence,
+validation/refus, performances paginées, quota par advertiser et événements durables.
+Les migrations nouvelles commencent à V9 ; V1–V8 restent inchangées.
+
+- [Endpoints, corps JSON et accès](docs/affiliate/endpoints.md)
+- [Diagrammes de classes, modules et séquences](docs/affiliate/diagrams.md)
+- [Guide pédagogique pour le débriefing](docs/affiliate/guide-pedagogique.md)
+- [Analyse préalable et décisions autorisées](docs/affiliate/integration-plan.md)
+- [Provenance et adaptations de la référence autorisée](docs/affiliate/adaptations.md)
+- [Résultats réels des validations](docs/affiliate/validation.md)
+- [Matrice des critères d’acceptation et des tests](docs/affiliate/acceptance-matrix.md)
+- [Démarrage et scénario de démonstration](docs/affiliate/demo.md)
+- [Collection Postman des huit US](docs/affiliate/affiliate.postman_collection.json)
+
+Un publisher PENDING peut se connecter pour atteindre uniquement la participation,
+qui lui répond 409 ; son JWT ne donne aucun accès aux autres routes ni au refresh.
+Après activation, les permissions normales s’appliquent. SUSPENDED reste bloqué.
+
 ## Démarrage local
 
 Prérequis : Java 17 et Docker Desktop démarré.
@@ -15,6 +36,9 @@ $jwtBytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($jwtBytes)
 $env:AUTH_JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+$ipBytes = New-Object byte[] 32
+$rng.GetBytes($ipBytes)
+$env:AFFILIATE_IP_HASH_SECRET_BASE64 = [Convert]::ToBase64String($ipBytes)
 $rng.Dispose()
 .\mvnw.cmd spring-boot:run
 ```
@@ -32,6 +56,12 @@ PostgreSQL existant ; fournir une variable ne change pas le mot de passe de cett
 Les tests génèrent leur propre mot de passe PostgreSQL, sans demander cette saisie.
 Un changement de clé invalide les anciens access tokens. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` et les
 variables SMTP permettent d'adapter la configuration locale sans versionner de secrets.
+
+`AFFILIATE_IP_HASH_SECRET_BASE64` est une clé HMAC distincte, obligatoire, Base64 d’au
+moins 32 octets. Fournir une clé stable hors du dépôt pour conserver la déduplication
+des IP après redémarrage. `AFFILIATE_PUBLIC_BASE_URL` vaut par défaut
+`http://localhost:8081`. `AFFILIATE_POSTBACK_MAX_PER_MINUTE` vaut 60 ; utiliser 5 pour
+la démonstration du quota. Ces variables se configurent avant de démarrer le serveur.
 
 ## Tests
 
@@ -70,8 +100,9 @@ un autre `advertiserId`. Les refus d'authentification donnent 401, ceux d'autori
 
 Le [Brief 5 officiel communiqué le 6 décembre 2026](docs/brief5-official.md) est la référence.
 La création d'une campagne donne 201 pour le propriétaire de l'offre et 403 pour un autre
-advertiser, sans insertion. Les droits de modification et de statut des campagnes restent
-à confirmer ; ces routes sont refusées par défaut. Le renouvellement via l'API est testé,
+advertiser, sans insertion. Pour le brief affiliate, le PATCH du statut campagne a été
+explicitement autorisé à l’advertiser actif propriétaire ; les transitions existantes
+restent vérifiées côté service. Le renouvellement via l'API est testé,
 et le [déclenchement automatique côté client est documenté](docs/client-refresh.md),
 conformément au périmètre API seul confirmé par l'utilisateur. Si une interface est exigée
 pour l'évaluation, ce point reste à confirmer avec le formateur. La validation orale reste humaine.

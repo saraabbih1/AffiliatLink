@@ -18,7 +18,7 @@ Les types ci-dessous, lorsqu’ils sont intégrés, proviennent du chemin homolo
 
 ## Éléments conservés du projet principal
 
-Le POM, les versions Boot/Modulith, les entités profile/offer/auth, le modèle refresh sessions, les DTO de login, l’émission et la validation JWT, les comptes et les règles d’accès existantes sont conservés. Seuls les accès des nouvelles routes sont ajoutés. CurrentActor reçoit une méthode publisher qui applique les mêmes contrôles de rôle et claim que sa méthode advertiser.
+Le POM, les versions Boot/Modulith, les entités profile/offer/auth, le modèle refresh sessions, les DTO de login et la signature/structure des JWT sont conservés. Les nouvelles routes reçoivent leurs accès propres. Deux adaptations ciblées ont été explicitement autorisées après analyse : login PENDING publisher avec JWT accepté uniquement sur POST participation (refresh refusé tant que PENDING), et PATCH statut campagne pour l’advertiser actif propriétaire. CurrentActor reçoit une méthode publisher qui applique les mêmes contrôles de rôle et claim que sa méthode advertiser. Les autres permissions ne sont pas élargies.
 
 Les migrations de la référence ne sont pas copiées : les nouvelles migrations V9+ sont écrites pour `profile_publishers(profile_id)` et `offer_campaigns(id)`. Les migrations historiques V1–V8 restent identiques à develop. Aucune commande de nettoyage des données métier n’est requise par l’intégration.
 
@@ -30,7 +30,7 @@ L’événement principal `ProfileSuspended` remplace l’AdvertiserSuspended de
 - Réponses métier via BusinessRuleException (409), ResourceNotFoundException (404), ForbiddenOperationException (403) et InvalidRequestException (400), avec ProblemDetail du projet.
 - Redirections non mises en cache (`Cache-Control: no-store`) pour enregistrer chaque clic.
 - Pas d’adresse IP en clair, de secret embarqué ou de confiance dans X-Forwarded-For.
-- Préparation des campagnes dans les tests par le service offer : le PATCH de statut historique est denyAll et ne reçoit aucune permission implicite.
+- Préparation des campagnes des tests par le PATCH de statut réellement authentifié, désormais autorisé à l’advertiser actif propriétaire selon accord explicite. Les tests couvrent les codes 401/403/404/409 et les événements.
 - Aucune fonctionnalité du brief « production ready » (nouveau brief) n’est ajoutée.
 
-Le journal de validation et la matrice US/tests doivent être lus avec les limites explicitement signalées, notamment le conflit entre JWT PENDING et le scénario HTTP 409.
+Le conflit initial entre JWT PENDING et HTTP 409 est résolu par la politique ciblée autorisée et vérifiée dans PendingPublisherSecurityIT. Les tests affiliate remplacent uniquement le transport SMTP par un mock : le listener historique reste réel et son appel d’envoi est vérifié, sans expédier d’email.

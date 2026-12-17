@@ -1,5 +1,6 @@
 package ma.youcode.affiliatlink.affiliate.dto;
 
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
@@ -17,7 +18,7 @@ public record PostbackRequest(
         @NotNull ConversionType type,
         @DecimalMin("0.01") @Digits(integer = 17, fraction = 2) BigDecimal saleAmount) {
 
-    @jakarta.validation.constraints.AssertTrue(message = "saleAmount is only allowed for SALE")
+    @AssertTrue(message = "saleAmount is only allowed for SALE")
     public boolean isSaleAmountCompatible() {
         return saleAmount == null || type == ConversionType.SALE;
     }

@@ -10,6 +10,7 @@ import ma.youcode.affiliatlink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatlink.affiliate.repository.PerformanceRepository;
 import ma.youcode.affiliatlink.common.CurrentActor;
 import ma.youcode.affiliatlink.common.ForbiddenOperationException;
+import ma.youcode.affiliatlink.common.InvalidRequestException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignSummary;
 
@@ -162,7 +163,7 @@ public class PerformanceService {
 
     private Pageable pageable(int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
-            throw new ma.youcode.affiliatlink.common.InvalidRequestException(
+            throw new InvalidRequestException(
                     "pagination", "page must be >= 0 and size must be between 1 and 100");
         }
         return PageRequest.of(page, size, Sort.by("id").ascending());

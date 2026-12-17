@@ -1,25 +1,27 @@
 package ma.youcode.affiliatlink.offer.service;
 
-import ma.youcode.affiliatlink.common.InvalidRequestException;
-import ma.youcode.affiliatlink.common.CurrentActor;
-
-import java.time.LocalDate;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
-
+import ma.youcode.affiliatlink.common.CurrentActor;
+import ma.youcode.affiliatlink.common.InvalidRequestException;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.AdvertiserCampaignsPaused;
+import ma.youcode.affiliatlink.offer.CampaignStopped;
 import ma.youcode.affiliatlink.offer.dto.*;
 import ma.youcode.affiliatlink.offer.entity.*;
 import ma.youcode.affiliatlink.offer.entity.enums.*;
 import ma.youcode.affiliatlink.offer.mapper.CampaignMapper;
 import ma.youcode.affiliatlink.offer.repository.*;
 import ma.youcode.affiliatlink.profile.ProfileApi;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.*;
 
 @Service
@@ -33,9 +35,13 @@ public class CampaignService {
     private final ApplicationEventPublisher eventPublisher;
     private final CurrentActor currentActor;
 
-    public CampaignService(CampaignRepository campaignRepository, OfferRepository offerRepository,
-                           CampaignMapper campaignMapper, ProfileApi profileApi,
-                           ApplicationEventPublisher eventPublisher, CurrentActor currentActor) {
+    public CampaignService(
+            CampaignRepository campaignRepository,
+            OfferRepository offerRepository,
+            CampaignMapper campaignMapper,
+            ProfileApi profileApi,
+            ApplicationEventPublisher eventPublisher,
+            CurrentActor currentActor) {
         this.campaignRepository = campaignRepository;
         this.offerRepository = offerRepository;
         this.campaignMapper = campaignMapper;
@@ -58,9 +64,12 @@ public class CampaignService {
     }
 
     private void validateCampaign(CreateCampaignRequest request) {
-        if (request == null || request.name() == null || request.name().isBlank()
+        if (request == null
+                || request.name() == null
+                || request.name().isBlank()
                 || request.name().length() > 150) {
-            throw new InvalidRequestException("name", "Campaign name is required and cannot exceed 150 characters");
+            throw new InvalidRequestException(
+                    "name", "Campaign name is required and cannot exceed 150 characters");
         }
         if (request.startDate() == null || request.endDate() == null) {
             throw new InvalidRequestException("dates", "Campaign dates are required");
@@ -78,26 +87,32 @@ public class CampaignService {
         BigDecimal value = request.payoutValue();
         if (model == PayoutModel.CPA_PERCENT) {
             if (value.signum() < 0 || value.compareTo(new BigDecimal("100")) > 0) {
-                throw new InvalidRequestException("payoutValue", "CPA percentage must be between 0 and 100");
+                throw new InvalidRequestException(
+                        "payoutValue", "CPA percentage must be between 0 and 100");
             }
         } else if (value.signum() <= 0) {
-            throw new InvalidRequestException("payoutValue", "Payout value must be greater than zero");
+            throw new InvalidRequestException(
+                    "payoutValue", "Payout value must be greater than zero");
         }
     }
 
     @Transactional
-    public CampaignResponse updateCampaignStatus(Long campaignId, UpdateCampaignStatusRequest request) {
+    public CampaignResponse updateCampaignStatus(
+            Long campaignId, UpdateCampaignStatusRequest request) {
         if (request == null || request.status() == null) {
             throw new InvalidRequestException("status", "New status is required");
         }
-        Long offerId = campaignRepository.findOfferIdById(campaignId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        Long offerId =
+                campaignRepository
+                        .findOfferIdById(campaignId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         Offer offer = lockOffer(offerId);
-        Campaign campaign = campaignRepository.findById(campaignId)
-                .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
-        if (request.status() == CampaignStatus.ACTIVE) {
-            profileApi.requireActiveAdvertiser(offer.getAdvertiserId());
-        }
+        currentActor.requireOwnership(offer.getAdvertiserId());
+        profileApi.requireActiveAdvertiser(offer.getAdvertiserId());
+        Campaign campaign =
+                campaignRepository
+                        .findByIdForBudgetUpdate(campaignId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
         try {
             campaign.validateStatusChange(request.status(), LocalDate.now());
         } catch (BusinessRuleException exception) {
@@ -105,42 +120,81 @@ public class CampaignService {
             throw exception;
         }
         if (request.status() == CampaignStatus.ACTIVE) {
-            List<Campaign> previous = campaignRepository.findByOfferIdAndStatusExcluding(
-                    offerId, CampaignStatus.ACTIVE, campaignId);
+            List<Campaign> previous =
+                    campaignRepository.findByOfferIdAndStatusExcluding(
+                            offerId, CampaignStatus.ACTIVE, campaignId);
             previous.forEach(active -> active.changeStatus(CampaignStatus.PAUSED));
             campaignRepository.saveAllAndFlush(previous);
+            previous.forEach(this::publishStopped);
         }
         campaign.changeStatus(request.status());
         Campaign saved = campaignRepository.saveAndFlush(campaign);
+        if (request.status() == CampaignStatus.PAUSED || request.status() == CampaignStatus.ENDED) {
+            publishStopped(saved);
+        }
         log.info("Campaign ID: {} changed to {}", campaignId, request.status());
         return campaignMapper.toResponse(saved);
     }
 
     public List<CampaignResponse> getCampaignsByStatus(CampaignStatus status) {
-        if (status == null) throw new InvalidRequestException("status", "Campaign status is required");
-        return campaignRepository.findByStatus(status).stream().map(campaignMapper::toResponse).toList();
+        if (status == null)
+            throw new InvalidRequestException("status", "Campaign status is required");
+        return campaignRepository.findByStatus(status).stream()
+                .map(campaignMapper::toResponse)
+                .toList();
     }
 
     @Transactional
     public void pauseActiveCampaignsForAdvertiser(Long advertiserId) {
         List<Long> pausedIds = new ArrayList<>();
-        for (Long offerId : offerRepository.findOfferIdsByAdvertiserId(advertiserId).stream().sorted().toList()) {
+        for (Long offerId :
+                offerRepository.findOfferIdsByAdvertiserId(advertiserId).stream()
+                        .sorted()
+                        .toList()) {
             lockOffer(offerId);
-            List<Campaign> campaigns = campaignRepository.findByOfferIdAndStatus(offerId, CampaignStatus.ACTIVE);
-            campaigns.forEach(campaign -> {
-                campaign.changeStatus(CampaignStatus.PAUSED);
-                pausedIds.add(campaign.getId());
-            });
+            List<Campaign> campaigns =
+                    campaignRepository.findByOfferIdAndStatus(offerId, CampaignStatus.ACTIVE);
+            campaigns.forEach(
+                    campaign -> {
+                        campaign.changeStatus(CampaignStatus.PAUSED);
+                        pausedIds.add(campaign.getId());
+                        publishStopped(campaign);
+                    });
             campaignRepository.saveAll(campaigns);
         }
         if (!pausedIds.isEmpty()) {
-            eventPublisher.publishEvent(new AdvertiserCampaignsPaused(advertiserId, List.copyOf(pausedIds)));
+            eventPublisher.publishEvent(
+                    new AdvertiserCampaignsPaused(advertiserId, List.copyOf(pausedIds)));
         }
         log.info("Paused {} campaigns for advertiser ID: {}", pausedIds.size(), advertiserId);
     }
 
+    @Transactional
+    public void pauseForExhaustedBudget(Long campaignId) {
+        Long offerId =
+                campaignRepository
+                        .findOfferIdById(campaignId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        lockOffer(offerId);
+        Campaign campaign =
+                campaignRepository
+                        .findByIdForBudgetUpdate(campaignId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Campaign not found"));
+        if (campaign.getStatus() == CampaignStatus.ACTIVE) {
+            campaign.changeStatus(CampaignStatus.PAUSED);
+            campaignRepository.saveAndFlush(campaign);
+            publishStopped(campaign);
+        }
+    }
+
+    private void publishStopped(Campaign campaign) {
+        eventPublisher.publishEvent(
+                new CampaignStopped(campaign.getId(), campaign.getStatus().name(), Instant.now()));
+    }
+
     private Offer lockOffer(Long id) {
-        return offerRepository.findByIdForUpdate(id)
+        return offerRepository
+                .findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Offer not found"));
     }
 }

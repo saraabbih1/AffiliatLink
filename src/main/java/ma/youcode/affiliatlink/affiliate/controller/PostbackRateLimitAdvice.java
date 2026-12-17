@@ -4,6 +4,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 import ma.youcode.affiliatlink.affiliate.security.PostbackRateLimitException;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.net.URI;
 
 @RestControllerAdvice(assignableTypes = PostbackController.class)
-@org.springframework.core.annotation.Order(org.springframework.core.Ordered.HIGHEST_PRECEDENCE)
+@Order(Ordered.HIGHEST_PRECEDENCE)
 public class PostbackRateLimitAdvice {
     @ExceptionHandler(PostbackRateLimitException.class)
     public ResponseEntity<ProblemDetail> tooManyRequests(

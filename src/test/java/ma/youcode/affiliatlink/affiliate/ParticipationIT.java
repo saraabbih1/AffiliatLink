@@ -3,7 +3,6 @@ package ma.youcode.affiliatlink.affiliate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import ma.youcode.affiliatlink.auth.enums.Role;
-import ma.youcode.affiliatlink.offer.dto.UpdateCampaignStatusRequest;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
 
 import org.junit.jupiter.api.Test;
@@ -45,8 +44,7 @@ class ParticipationIT extends AffiliateHttpSupport {
         // Act / Assert
         problem(request("POST", route(campaign), null, null), 401);
         problem(request("POST", route(campaign), null, owner.access()), 403);
-        campaigns.updateCampaignStatus(
-                campaign.id(), new UpdateCampaignStatusRequest(CampaignStatus.PAUSED));
+        changeCampaignStatus(owner, campaign.id(), CampaignStatus.PAUSED);
         assertThat(request("POST", route(campaign), null, publisher.access()).statusCode())
                 .isEqualTo(409);
         assertThat(

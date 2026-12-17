@@ -2,12 +2,8 @@ package ma.youcode.affiliatlink.affiliate;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import ma.youcode.affiliatlink.offer.dto.UpdateCampaignStatusRequest;
 import ma.youcode.affiliatlink.offer.entity.enums.CampaignStatus;
-import ma.youcode.affiliatlink.offer.service.CampaignService;
 import ma.youcode.affiliatlink.support.HttpApiSupport;
-
-import org.springframework.beans.factory.annotation.Autowired;
 
 import tools.jackson.databind.JsonNode;
 
@@ -23,7 +19,8 @@ import java.util.concurrent.TimeUnit;
 
 /** Every database write in these tests targets the disposable Testcontainers database. */
 abstract class AffiliateHttpSupport extends HttpApiSupport {
-    @Autowired protected CampaignService campaigns;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    protected org.springframework.mail.javamail.JavaMailSender outboundMail;
 
     protected record TestCampaign(long id, long offerId) {}
 
@@ -84,8 +81,7 @@ abstract class AffiliateHttpSupport extends HttpApiSupport {
                                 201)
                         .get("id")
                         .asLong();
-        // The historical HTTP status endpoint is denyAll. Use the existing offer service for setup.
-        campaigns.updateCampaignStatus(id, new UpdateCampaignStatusRequest(CampaignStatus.ACTIVE));
+        changeCampaignStatus(advertiser, id, CampaignStatus.ACTIVE);
         return new TestCampaign(id, offerId);
     }
 
@@ -99,30 +95,54 @@ abstract class AffiliateHttpSupport extends HttpApiSupport {
                 201);
     }
 
-    protected long saleCommission(Session advertiser, java.util.UUID click, String order) throws Exception {
-        long conversionId = body(postback(advertiser, click, order, "SALE", null), 201).get("id").asLong();
-        return jdbc.queryForObject("select id from affiliate_commissions where conversion_id=?", Long.class, conversionId);
+    protected void changeCampaignStatus(Session advertiser, long campaignId, CampaignStatus status)
+            throws Exception {
+        assertThat(
+                        request(
+                                        "PATCH",
+                                        "/api/campaigns/" + campaignId + "/status",
+                                        Map.of("status", status.name()),
+                                        advertiser.access())
+                                .statusCode())
+                .isEqualTo(204);
+    }
+
+    protected long saleCommission(Session advertiser, java.util.UUID click, String order)
+            throws Exception {
+        long conversionId =
+                body(postback(advertiser, click, order, "SALE", null), 201).get("id").asLong();
+        return jdbc.queryForObject(
+                "select id from affiliate_commissions where conversion_id=?",
+                Long.class,
+                conversionId);
     }
 
     protected BigDecimal budgetCommitted(long campaignId) {
-        return jdbc.queryForObject("""
+        return jdbc.queryForObject(
+                """
                 select coalesce(sum(c.amount),0) from affiliate_commissions c
                 join affiliate_clicks cl on cl.id=c.click_id
                 join affiliate_participations p on p.id=cl.participation_id
                 where p.campaign_id=? and c.status <> 'REFUSEE'
-                """, BigDecimal.class, campaignId);
+                """,
+                BigDecimal.class,
+                campaignId);
     }
 
     protected java.util.UUID click(String code) throws Exception {
         var response = request("GET", "/r/" + code, null, null);
         assertThat(response.statusCode()).isEqualTo(302);
         String location = response.headers().firstValue("Location").orElseThrow();
-        return java.util.UUID.fromString(location.substring(location.indexOf("aff_click_id=") + 13));
+        return java.util.UUID.fromString(
+                location.substring(location.indexOf("aff_click_id=") + 13));
     }
 
-    protected HttpResponse<String> postback(Session advertiser, java.util.UUID click,
-                                           String order, String type, BigDecimal amount) throws Exception {
-        var payload = new java.util.HashMap<String, Object>(Map.of("clickId", click, "orderId", order, "type", type));
+    protected HttpResponse<String> postback(
+            Session advertiser, java.util.UUID click, String order, String type, BigDecimal amount)
+            throws Exception {
+        var payload =
+                new java.util.HashMap<String, Object>(
+                        Map.of("clickId", click, "orderId", order, "type", type));
         if (amount != null) payload.put("saleAmount", amount);
         return request("POST", "/api/v1/postbacks", payload, advertiser.access());
     }

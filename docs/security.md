@@ -24,8 +24,12 @@ même transaction. Une entrée invalide donne 400, un email déjà utilisé 409.
 d'inscription n'exposent ni mot de passe ni hash et ne fournissent pas de token.
 
 Le login exige un compte enabled et un profil ACTIVE ; ADMIN enabled peut n'avoir aucun
-profil commercial. Mauvais identifiants, PENDING, SUSPENDED et compte désactivé donnent le
-même refus générique 401. `PasswordConfig` utilise PBKDF2, avec les paramètres Spring
+profil commercial. Exception US1 explicitement autorisée : un publisher PENDING peut
+obtenir le même JWT/session, mais celui-ci n’est accepté que pour POST participation,
+qui renvoie 409 via la règle métier. Les autres routes et le refresh restent refusés
+tant que le profil est PENDING. Un advertiser PENDING, tout profil SUSPENDED, un compte
+désactivé ou de mauvais identifiants gardent le refus générique 401.
+`PasswordConfig` utilise PBKDF2, avec les paramètres Spring
 Security v5.8 fournis par `Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8()`.
 
 Dans Postman, choisir No Auth sur login/refresh/logout et envoyer la preuve refresh dans
@@ -192,10 +196,14 @@ désactivés ; le transport de l'access utilise explicitement Authorization.
 | GET `/api/publishers`, `/api/publishers/{id}` | ADMIN seulement |
 | GET `/api/advertisers`, `/api/advertisers/{id}` | ADMIN seulement |
 | GET `/api/campaigns?status=...` | ADMIN seulement |
-| Autres routes, dont PATCH du statut d'une campagne | Refus par défaut |
+| PATCH `/api/campaigns/{id}/status` | ADVERTISER actif propriétaire seulement, accord explicite du brief affiliate |
+| Routes affiliate `/api/v1/...` et `/r/{code}` | Voir la [matrice dédiée](affiliate/endpoints.md) |
+| Autres routes | Refus par défaut |
 
 La création d'une campagne vérifie le propriétaire de son offre avant toute écriture.
-Les droits de modification et de changement de statut des campagnes restent à confirmer. Une route
+Le PATCH de statut campagne contrôle l’identité JWT, la propriété dans CampaignService
+et le profil actif, puis conserve les transitions métier et publie les événements d’arrêt.
+Une route
 protégée sans access valide donne 401 ; une identité valide sans le droit requis donne 403.
 Le brief officiel ne donne pas de matrice exhaustive route par route. Cette matrice est
 le choix local vérifié par les tests ; les droits de campagnes laissés ouverts par
