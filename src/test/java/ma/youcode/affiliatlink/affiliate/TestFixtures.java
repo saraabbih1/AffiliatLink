@@ -4,6 +4,7 @@ import ma.youcode.affiliatlink.affiliate.entity.*;
 
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.math.BigDecimal;
 import java.time.*;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,6 +34,12 @@ public final class TestFixtures {
 
     public static Conversion conversion() {
         Conversion c = new Conversion(click(true), 15L, "CMD-1001", ConversionType.SALE, NOW);
+        ReflectionTestUtils.setField(c, "id", 1L);
+        return c;
+    }
+
+    public static Commission commission() {
+        Commission c = Commission.forClick(click(true), new BigDecimal("50.00"), NOW);
         ReflectionTestUtils.setField(c, "id", 1L);
         return c;
     }
