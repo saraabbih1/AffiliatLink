@@ -27,3 +27,9 @@ Les résultats ci-dessous proviennent d’exécutions réelles. Les logs locaux 
 Le conflit PENDING initial est résolu avec l’accord explicite de l’utilisatrice : login limité, participation HTTP 409, autres routes et refresh 401. PendingPublisherSecurityIT vérifie également activation, rôle, JWT absent/invalide et suspension.
 
 La première exécution US8 rencontrait un transport SMTP local absent après un build vert. Les tests affiliate isolent désormais uniquement ce transport et vérifient son appel, en conservant les listeners réels. Aucun test métier ni contrôle architectural n’est désactivé. La livraison SMTP réelle n’est pas mesurée par ces tests.
+
+Premier `mvn clean verify` global : 260 unitaires réussis, 76 intégrations dont une
+ancienne attente 403 désormais remplacée par l’autorisation propriétaire explicitement
+demandée (réponse réelle 204). Le test CampaignCreationOwnershipIT est conservé et
+renforcé : autre advertiser 403 sans mutation, propriétaire 204, transition répétée 409.
+La suite complète est relancée après cet alignement du contrat ; aucun test n’est exclu.
