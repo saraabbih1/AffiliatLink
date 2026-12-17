@@ -30,11 +30,21 @@ class ClickTrackingServiceTest {
     @Mock ClickRepository clicks;
     @Mock CampaignApi campaigns;
     @Mock IpHasher hasher;
+    @Mock BudgetService budget;
+    @Mock ma.youcode.affiliatlink.affiliate.repository.CommissionRepository commissions;
+    @Mock org.springframework.context.ApplicationEventPublisher events;
     final Instant now = Instant.parse("2026-12-17T10:00:00Z");
 
     private TrackingService service() {
         return new TrackingService(
-                participations, clicks, campaigns, hasher, Clock.fixed(now, ZoneOffset.UTC));
+                participations,
+                clicks,
+                campaigns,
+                hasher,
+                Clock.fixed(now, ZoneOffset.UTC),
+                budget,
+                commissions,
+                events);
     }
 
     @Test

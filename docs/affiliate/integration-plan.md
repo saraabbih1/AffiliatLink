@@ -59,6 +59,19 @@ Chaque branche part de l’intégration précédente, reçoit des commits limit�
 - **Question ouverte signalée à l’utilisateur :** le scénario 1.2 attend 409 pour PENDING, mais le JWT existant refuse ces comptes avec 401 avant le métier. Aucune modification de ce comportement sans réponse explicite ; règle métier 409 testable séparément.
 - Le PATCH historique de statut campagne est actuellement refusé par SecurityConfig (denyAll), y compris aux advertisers. Sa politique ne sera pas élargie implicitement ; les tests d’événements peuvent appeler le service offer pour préparer/arrêter les campagnes, et la documentation doit expliquer cette limite.
 
+## Décisions complémentaires de l’utilisatrice
+
+L’utilisatrice autorise l’exception de validation JWT uniquement pour un publisher PENDING
+sur POST participation ; SUSPENDED et toutes les autres routes restent bloqués. Le login
+actuel refuse PENDING : une demande d’accord distincte a donc été envoyée avant toute
+modification de l’authentification ou de l’émission des jetons.
+
+L’utilisatrice autorise également PATCH /api/campaigns/{id}/status uniquement à
+l’advertiser actif propriétaire, avec identité JWT et contrôle de propriété dans le
+service : 401 sans JWT valide, 403 mauvais rôle/propriétaire, 404 campagne absente,
+409 transition interdite. Les transitions et événements sont conservés. Cette décision
+remplace le maintien du denyAll de cette route envisagé ci-dessus.
+
 ## Livraison et contrôles finaux
 
 Ajouter une collection Postman, un guide de démonstration, les diagrammes classes/modules, les endpoints et le guide pédagogique. Tracer les adaptations par fichiers et commit source. Exécuter clean verify complet sans désactiver les tests, mesurer JaCoCo et rapporter les résultats réels, vérifier les empreintes V1–V8 et le worktree d’origine, pousser sans force puis préparer une PR vers develop sans fusion. Tout écart d’acceptation non résolu doit être indiqué ; ne pas certifier une conformité intégrale fictive.

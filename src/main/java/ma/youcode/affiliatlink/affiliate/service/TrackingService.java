@@ -1,15 +1,19 @@
 package ma.youcode.affiliatlink.affiliate.service;
 
 import ma.youcode.affiliatlink.affiliate.entity.Click;
+import ma.youcode.affiliatlink.affiliate.entity.Commission;
 import ma.youcode.affiliatlink.affiliate.entity.Participation;
 import ma.youcode.affiliatlink.affiliate.repository.ClickRepository;
+import ma.youcode.affiliatlink.affiliate.repository.CommissionRepository;
 import ma.youcode.affiliatlink.affiliate.repository.ParticipationRepository;
 import ma.youcode.affiliatlink.affiliate.security.IpHasher;
+import ma.youcode.affiliatlink.common.BudgetEpuise;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
 import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignTrackingTarget;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +23,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -31,18 +36,27 @@ public class TrackingService {
     private final CampaignApi campaignApi;
     private final IpHasher ipHasher;
     private final Clock clock;
+    private final BudgetService budgetService;
+    private final CommissionRepository commissionRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TrackingService(
             ParticipationRepository participationRepository,
             ClickRepository clickRepository,
             CampaignApi campaignApi,
             IpHasher ipHasher,
-            Clock clock) {
+            Clock clock,
+            BudgetService budgetService,
+            CommissionRepository commissionRepository,
+            ApplicationEventPublisher eventPublisher) {
         this.participationRepository = participationRepository;
         this.clickRepository = clickRepository;
         this.campaignApi = campaignApi;
         this.ipHasher = ipHasher;
         this.clock = clock;
+        this.budgetService = budgetService;
+        this.commissionRepository = commissionRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public URI track(String code, String ipAddress) {
@@ -90,10 +104,43 @@ public class TrackingService {
 
         Click savedClick = clickRepository.saveAndFlush(click);
 
+        registerCpcCommission(savedClick, now);
+
         return UriComponentsBuilder.fromUri(landingUri)
                 .replaceQueryParam("aff_click_id", savedClick.getId().toString())
                 .build(true)
                 .toUri();
+    }
+
+    private void registerCpcCommission(Click click, Instant createdAt) {
+        if (!click.isBillable()) {
+            return;
+        }
+
+        Long campaignId = click.getParticipation().getCampaignId();
+
+        Optional<BudgetReservation> prepared;
+
+        try {
+            prepared = budgetService.reserveForClick(campaignId);
+        } catch (BusinessRuleException exception) {
+            throw new ResourceNotFoundException("The campaign cannot fund another click");
+        }
+
+        if (prepared.isEmpty()) {
+            return;
+        }
+
+        BudgetReservation reservation = prepared.get();
+
+        Commission commission = Commission.forClick(click, reservation.amount(), createdAt);
+
+        commissionRepository.saveAndFlush(commission);
+
+        if (reservation.exhausted()) {
+            eventPublisher.publishEvent(
+                    new BudgetEpuise(campaignId, reservation.remainingBudget(), clock.instant()));
+        }
     }
 
     private URI parseLandingUrl(String landingUrl) {

@@ -26,10 +26,20 @@ class PostbackRulesTest {
     @Mock ConversionRepository conversions;
     @Mock ClickRepository clicks;
     @Mock CampaignApi campaigns;
+    @Mock BudgetService budget;
+    @Mock CommissionRepository commissions;
+    @Mock org.springframework.context.ApplicationEventPublisher events;
 
     private ConversionRegistrationService service() {
         return new ConversionRegistrationService(
-                conversions, clicks, campaigns, Mappers.getMapper(ConversionMapper.class), CLOCK);
+                conversions,
+                clicks,
+                campaigns,
+                Mappers.getMapper(ConversionMapper.class),
+                CLOCK,
+                budget,
+                commissions,
+                events);
     }
 
     @Test
@@ -58,6 +68,13 @@ class PostbackRulesTest {
         when(campaigns.getConversionPolicy(4L))
                 .thenReturn(new CampaignConversionPolicy(4L, 15L, false, true));
         when(conversions.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(budget.reserveForConversion(4L, ConversionType.SALE, null))
+                .thenReturn(
+                        new BudgetReservation(
+                                4L,
+                                new java.math.BigDecimal("50.00"),
+                                new java.math.BigDecimal("950.00"),
+                                false));
         // Act
         var accepted =
                 service()
