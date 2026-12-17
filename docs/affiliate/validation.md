@@ -23,6 +23,8 @@ Les résultats ci-dessous proviennent d’exécutions réelles. Les logs locaux 
 | US8 unitaires | -o -Dtest=ModuleListenersTest,CampaignBudgetStopTest,CampaignServiceTest,ProfileSuspendedListenerTest,SecurityFilterChainTest,ModularityTest test | 36/36 ; événements, verrous, rôle/propriété et transitions |
 | US8 PostgreSQL/HTTP et migration | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=EventSynchronizationIT,AffiliateMigrationIT,ParticipationIT,ClickTrackingIT,BudgetCommissionIT | 22/22 ; conservation V8, événements et régressions |
 | US8 notification isolée | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=EventSynchronizationIT | 7/7 ; listener historique réel, transport SMTP mocké et appel vérifié |
+| Branche feature/US1-participation seule | mvn clean verify | 220/220 (173 unitaires, 47 intégrations), zéro échec/erreur/ignoré ; commit 3328953 ; PENDING, activation, refresh, suspension, mauvais mot de passe et compte désactivé |
+| Intégration finale après US1 ciblée | mvn clean verify | **337/337** (260 unitaires, 77 intégrations), zéro échec/erreur/ignoré ; modularité OK ; JaCoCo lignes **90,59 %**, instructions 90,03 %, branches 72,68 % |
 
 Le conflit PENDING initial est résolu avec l’accord explicite de l’utilisatrice : login limité, participation HTTP 409, autres routes et refresh 401. PendingPublisherSecurityIT vérifie également activation, rôle, JWT absent/invalide et suspension.
 
@@ -32,4 +34,6 @@ Premier `mvn clean verify` global : 260 unitaires réussis, 76 intégrations don
 ancienne attente 403 désormais remplacée par l’autorisation propriétaire explicitement
 demandée (réponse réelle 204). Le test CampaignCreationOwnershipIT est conservé et
 renforcé : autre advertiser 403 sans mutation, propriétaire 204, transition répétée 409.
-La suite complète est relancée après cet alignement du contrat ; aucun test n’est exclu.
+La suite complète relancée après cet alignement est verte, puis les tests US1 renforcés
+ont été validés sur leur branche et dans la dernière vérification globale à 337 tests.
+Aucun test n’est exclu. Les preuves finales sont dans final-report.md et validation-results.json.
