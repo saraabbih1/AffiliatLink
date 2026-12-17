@@ -9,3 +9,5 @@ Les résultats ci-dessous proviennent d’exécutions réelles. Les logs locaux 
 | US1 PostgreSQL/HTTP JWT | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=ParticipationIT | 3/3 après correction du jeu de préparation (advertiserId requis par le DTO principal) ; doublon concurrent 201/409 |
 
 Le test PENDING métier retourne bien BusinessRuleException (409). Le test HTTP exact du scénario 1.2 reste soumis à la décision utilisateur concernant le JWT, voir le plan d’intégration.
+| US2 unitaires | -o -Dtest=IpHasherTest,ClickTrackingServiceTest,SecurityCurrentActorTest,ModularityTest test | 23/23 ; zéro échec/erreur/ignoré |
+| US2 PostgreSQL/HTTP | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=ClickTrackingIT | 3/3 ; deux clics concurrents, une seule facturation ; répétition 302, UUID distincts et IP hachée |

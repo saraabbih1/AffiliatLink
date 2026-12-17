@@ -1,0 +1,123 @@
+package ma.youcode.affiliatlink.affiliate.service;
+
+import ma.youcode.affiliatlink.affiliate.entity.Click;
+import ma.youcode.affiliatlink.affiliate.entity.Participation;
+import ma.youcode.affiliatlink.affiliate.repository.ClickRepository;
+import ma.youcode.affiliatlink.affiliate.repository.ParticipationRepository;
+import ma.youcode.affiliatlink.affiliate.security.IpHasher;
+import ma.youcode.affiliatlink.common.BusinessRuleException;
+import ma.youcode.affiliatlink.common.ResourceNotFoundException;
+import ma.youcode.affiliatlink.offer.CampaignApi;
+import ma.youcode.affiliatlink.offer.CampaignTrackingTarget;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+
+@Service
+@Transactional(isolation = Isolation.READ_COMMITTED)
+public class TrackingService {
+
+    private static final Duration DEDUP_WINDOW = Duration.ofMinutes(10);
+
+    private final ParticipationRepository participationRepository;
+    private final ClickRepository clickRepository;
+    private final CampaignApi campaignApi;
+    private final IpHasher ipHasher;
+    private final Clock clock;
+
+    public TrackingService(
+            ParticipationRepository participationRepository,
+            ClickRepository clickRepository,
+            CampaignApi campaignApi,
+            IpHasher ipHasher,
+            Clock clock) {
+        this.participationRepository = participationRepository;
+        this.clickRepository = clickRepository;
+        this.campaignApi = campaignApi;
+        this.ipHasher = ipHasher;
+        this.clock = clock;
+    }
+
+    public URI track(String code, String ipAddress) {
+        Long campaignId =
+                participationRepository
+                        .findCampaignIdByCode(code)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Affiliate link not found or inactive"));
+        // Every writer locks the campaign before locking a participation.
+        try {
+            campaignApi.getActivePayoutTermsForUpdate(campaignId);
+        } catch (BusinessRuleException exception) {
+            throw new ResourceNotFoundException("The campaign is not active");
+        }
+
+        Participation participation =
+                participationRepository
+                        .findByCodeForTracking(code)
+                        .filter(Participation::isActive)
+                        .orElseThrow(
+                                () ->
+                                        new ResourceNotFoundException(
+                                                "Affiliate link not found or inactive"));
+
+        CampaignTrackingTarget target =
+                campaignApi.getTrackingTarget(participation.getCampaignId());
+
+        if (!target.active()) {
+            throw new ResourceNotFoundException("The campaign is not active");
+        }
+
+        URI landingUri = parseLandingUrl(target.landingUrl());
+
+        String ipHash = ipHasher.hash(ipAddress);
+        Instant now = clock.instant();
+        Instant cutoff = now.minus(DEDUP_WINDOW);
+
+        boolean recentBillableClick =
+                clickRepository.existsByParticipation_IdAndIpHashAndBillableTrueAndCreatedAtAfter(
+                        participation.getId(), ipHash, cutoff);
+
+        Click click = new Click(participation, ipHash, !recentBillableClick, now);
+
+        Click savedClick = clickRepository.saveAndFlush(click);
+
+        return UriComponentsBuilder.fromUri(landingUri)
+                .replaceQueryParam("aff_click_id", savedClick.getId().toString())
+                .build(true)
+                .toUri();
+    }
+
+    private URI parseLandingUrl(String landingUrl) {
+        if (landingUrl == null || landingUrl.isBlank()) {
+            throw new BusinessRuleException("The offer landing URL is missing");
+        }
+
+        final URI uri;
+
+        try {
+            uri = URI.create(landingUrl);
+        } catch (IllegalArgumentException exception) {
+            throw new BusinessRuleException("The offer landing URL is invalid");
+        }
+
+        boolean httpUrl =
+                "http".equalsIgnoreCase(uri.getScheme())
+                        || "https".equalsIgnoreCase(uri.getScheme());
+
+        if (!httpUrl || uri.getHost() == null) {
+            throw new BusinessRuleException(
+                    "The offer landing URL must be an absolute HTTP or HTTPS URL");
+        }
+
+        return URI.create(uri.toASCIIString());
+    }
+}
