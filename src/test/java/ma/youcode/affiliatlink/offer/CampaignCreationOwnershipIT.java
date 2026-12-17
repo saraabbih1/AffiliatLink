@@ -15,15 +15,20 @@ class CampaignCreationOwnershipIT extends HttpApiSupport {
     @Autowired OfferRepository offers;
 
     @Test
-    void advertiserCreatesCampaignForOwnOfferAndStatusWritesRemainDenied() throws Exception {
+    void advertiserCreatesAndActivatesOwnCampaignWhileAnotherOwnerIsDenied() throws Exception {
         var owner = account(Role.ADVERTISER);
+        var other = account(Role.ADVERTISER);
         var offer = offers.saveAndFlush(new Offer(owner.profileId(), "Owned offer", "Test", "https://example.test/offer", "TECH"));
         var created = request("POST", "/api/offres/" + offer.getId() + "/campaigns", body(), owner.access());
         assertThat(created.statusCode()).isEqualTo(201);
         var id = json.readTree(created.body()).get("id").asLong();
         assertThat(jdbc.queryForObject("select offer_id from offer_campaigns where id = ?", Long.class, id)).isEqualTo(offer.getId());
-        problem(request("PATCH", "/api/campaigns/" + id + "/status", Map.of("status", "ACTIVE"), owner.access()), 403);
+        problem(request("PATCH", "/api/campaigns/" + id + "/status", Map.of("status", "ACTIVE"), other.access()), 403);
         assertThat(jdbc.queryForObject("select status from offer_campaigns where id = ?", String.class, id)).isEqualTo("DRAFT");
+        // Explicitly authorized US8 evolution: only the active owning advertiser may change status.
+        assertThat(request("PATCH", "/api/campaigns/" + id + "/status", Map.of("status", "ACTIVE"), owner.access()).statusCode()).isEqualTo(204);
+        assertThat(jdbc.queryForObject("select status from offer_campaigns where id = ?", String.class, id)).isEqualTo("ACTIVE");
+        assertThat(request("PATCH", "/api/campaigns/" + id + "/status", Map.of("status", "ACTIVE"), owner.access()).statusCode()).isEqualTo(409);
     }
 
     @Test
