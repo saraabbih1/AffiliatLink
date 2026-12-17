@@ -99,6 +99,20 @@ abstract class AffiliateHttpSupport extends HttpApiSupport {
                 201);
     }
 
+    protected java.util.UUID click(String code) throws Exception {
+        var response = request("GET", "/r/" + code, null, null);
+        assertThat(response.statusCode()).isEqualTo(302);
+        String location = response.headers().firstValue("Location").orElseThrow();
+        return java.util.UUID.fromString(location.substring(location.indexOf("aff_click_id=") + 13));
+    }
+
+    protected HttpResponse<String> postback(Session advertiser, java.util.UUID click,
+                                           String order, String type, BigDecimal amount) throws Exception {
+        var payload = new java.util.HashMap<String, Object>(Map.of("clickId", click, "orderId", order, "type", type));
+        if (amount != null) payload.put("saleAmount", amount);
+        return request("POST", "/api/v1/postbacks", payload, advertiser.access());
+    }
+
     protected List<Integer> parallel(Callable<Integer> first, Callable<Integer> second)
             throws Exception {
         var executor = Executors.newFixedThreadPool(2);

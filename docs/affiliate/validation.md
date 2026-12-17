@@ -11,3 +11,5 @@ Les résultats ci-dessous proviennent d’exécutions réelles. Les logs locaux 
 Le test PENDING métier retourne bien BusinessRuleException (409). Le test HTTP exact du scénario 1.2 reste soumis à la décision utilisateur concernant le JWT, voir le plan d’intégration.
 | US2 unitaires | -o -Dtest=IpHasherTest,ClickTrackingServiceTest,SecurityCurrentActorTest,ModularityTest test | 23/23 ; zéro échec/erreur/ignoré |
 | US2 PostgreSQL/HTTP | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=ClickTrackingIT | 3/3 ; deux clics concurrents, une seule facturation ; répétition 302, UUID distincts et IP hachée |
+| US3 unitaires | -o -Dtest=ConversionServiceTest,PostbackRulesTest,ModularityTest test | 5/5 ; idempotence prioritaire, borne exacte trente jours, modularité |
+| US3 PostgreSQL/HTTP JWT | -o test-compile failsafe:integration-test failsafe:verify -Dit.test=PostbackIT | 4/4 ; doublon simultané 201/200, 403/404/409, isolement des numéros de commande |
