@@ -1,0 +1,52 @@
+{
+  "runId": "ac2560035c72",
+  "finishedAtUtc": "2026-12-17T15:50:50.489Z",
+  "passed": true,
+  "apiTarget": "local application JAR, PostgreSQL17, isolated SMTP",
+  "cliVersion": "1.74.0",
+  "jarSha256": "a4df7b1055e3c4dc14ddfd7cf391abb7176ee2a9a526451bbaa219bcc5054243",
+  "collectionSha256": "2cdc3271ccf3bf281f893223b27a64d8140169dd059d10d51870e1f87270d439",
+  "requests": 65,
+  "assertions": 76,
+  "phases": [
+    {
+      "name": "us0-us6",
+      "exitCode": 0,
+      "requests": {
+        "executed": 47,
+        "failed": 0
+      },
+      "assertions": {
+        "executed": 56,
+        "failed": 0
+      },
+      "scripts": {
+        "executed": 47,
+        "failed": 0
+      }
+    },
+    {
+      "name": "us7-us8",
+      "exitCode": 0,
+      "requests": {
+        "executed": 18,
+        "failed": 0
+      },
+      "assertions": {
+        "executed": 20,
+        "failed": 0
+      },
+      "scripts": {
+        "executed": 18,
+        "failed": 0
+      }
+    }
+  ],
+  "retained": {
+    "commissions": 3,
+    "validated": 1,
+    "rejected": 1,
+    "inactive_participations": 2
+  },
+  "reportEvents": false
+}

@@ -99,6 +99,39 @@ dans les tests affiliate ; le listener historique et ses appels d’envoi resten
 La collection a des assertions HTTP et des scripts vérifiables ; son exécution manuelle
 contre la base locale exige les identifiants ADMIN de l’utilisatrice.
 
+## Exécution réelle de la collection sans toucher à la base locale
+
+Le [lanceur](../../scripts/affiliate-postman-demo.cjs) exécute les **65 requêtes et
+76 assertions** sur le JAR construit, avec PostgreSQL 17 et SMTP Mailpit jetables.
+Il nécessite Java 17, Node.js, Docker Desktop et Postman CLI sur le PATH
+(version utilisée : 1.74.0). Il n’ajoute aucune dépendance Maven ou npm.
+
+```powershell
+mvn clean verify
+node scripts/affiliate-postman-demo.cjs
+```
+
+Le lanceur migre temporairement la collection en v3 et la lint, génère les secrets,
+utilise des ports locaux libres et prépare un ADMIN uniquement dans sa base jetable.
+Pour réutiliser le hashage existant, il inscrit un publisher de préparation par HTTP,
+puis copie son hash vers ce compte ADMIN par SQL dans le conteneur de test.
+Il exécute les dossiers 00–US6 avec quota 60, redémarre le même JAR avec quota 5
+et les mêmes clés, puis exécute US7–US8. Les requêtes et leurs assertions restent
+celles de la collection livrée. Chaque phase doit retourner le code de sortie zéro.
+
+Les conteneurs créés sont étiquetés par exécution et supprimés à la fin, après
+vérification de cette étiquette. Aucun volume utilisateur n’est monté. Les résultats
+sans secrets se trouvent dans `logs/postman-live/<runId>/safe-result.json` ; les
+logs et la copie de collection contenant les identifiants éphémères restent dans
+ce répertoire ignoré par Git. `POSTMAN_CLI` permet de préciser le chemin du binaire.
+Les événements de rapport Postman sont désactivés ; aucun login Postman ni envoi de
+résultats vers un workspace n’est requis. L’option `--output`, qui exige un login
+avec cette version, est remplacée par les compteurs de la sortie CLI et son code de sortie.
+
+Le transport SMTP du lanceur est local à Mailpit ; cette exécution ne mesure pas
+la livraison d’un email sur une messagerie externe. Les tests JUnit continuent
+d’isoler le transport SMTP tout en vérifiant les appels du listener réel.
+
 ## Débriefing technique
 
 Présenter d’abord le scénario d’une vente, puis ouvrir le diagramme des modules.

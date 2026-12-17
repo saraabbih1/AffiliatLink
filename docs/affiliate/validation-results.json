@@ -608,6 +608,12 @@
                     "scriptsSyntaxValidated":  true,
                     "folders":  9,
                     "requests":  65,
+                    "liveRequestsPassed":  65,
+                    "liveAssertionsPassed":  76,
+                    "liveFailures":  0,
+                    "livePhaseExitCodes":  [0, 0],
+                    "liveReport":  "postman-run-results.json",
+                    "liveTarget":  "JAR applicatif local, PostgreSQL 17 jetable, SMTP Mailpit isole",
                     "executedAgainstUserDatabase":  false
                 },
     "provenance":  {

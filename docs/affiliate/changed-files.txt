@@ -9,10 +9,12 @@ A	docs/affiliate/endpoints.md
 A	docs/affiliate/final-report.md
 A	docs/affiliate/guide-pedagogique.md
 A	docs/affiliate/integration-plan.md
+A	docs/affiliate/postman-run-results.json
 A	docs/affiliate/us1-pending-security.md
 A	docs/affiliate/validation-results.json
 A	docs/affiliate/validation.md
 M	docs/security.md
+A	scripts/affiliate-postman-demo.cjs
 A	src/main/java/ma/youcode/affiliatlink/affiliate/config/AffiliateConfiguration.java
 A	src/main/java/ma/youcode/affiliatlink/affiliate/config/PostbackWebConfiguration.java
 A	src/main/java/ma/youcode/affiliatlink/affiliate/controller/CommissionController.java

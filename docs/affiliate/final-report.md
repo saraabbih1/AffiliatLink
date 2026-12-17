@@ -1,6 +1,6 @@
 # Rapport final — AffiliateLink, module affiliate US1 à US8
 
-Livraison du 17 décembre 2026 (UTC). Code et tests validés au commit `c9705e4` ; arbre Git `src` : `849e18578e0fe11e964af3245e2fbd575ebfd565`. Les ajouts ultérieurs à ce rapport sont documentaires.
+Livraison du 17 décembre 2026 (UTC). Code et tests validés au commit `c9705e4` ; arbre Git `src` : `849e18578e0fe11e964af3245e2fbd575ebfd565`. Les compléments ultérieurs documentent les preuves et ajoutent un lanceur de démonstration isolée ; le code applicatif reste identique.
 
 ## Résultat
 
@@ -99,10 +99,12 @@ La liste complète avec statuts A/M est dans [changed-files.txt](changed-files.t
 
 [Matrice PDF/tests](acceptance-matrix.md), [endpoints](endpoints.md), [diagrammes](diagrams.md), [guide pédagogique](guide-pedagogique.md), [démonstration](demo.md) et [sécurité US1](us1-pending-security.md) sont livrés.
 
-La [collection Postman](affiliate.postman_collection.json) contient **65 requêtes**, neuf dossiers (préparation + huit US), assertions HTTP et variables sans secrets réels. JSON validé contre le schéma officiel 2.1.0, assemblé depuis [postmanlabs/schemas](https://github.com/postmanlabs/schemas/tree/develop/schemas/draft-04/v2.1.0), et syntaxe JavaScript vérifiée. Elle n’a pas été exécutée contre la base locale de l’utilisatrice : elle nécessite son compte ADMIN existant. Les parcours équivalents sont réellement exécutés par les IT. Le cas CPC exact 1000/400 à deux IP est testé automatiquement ; la collection propose 400/400 pour une démonstration locale avec un seul visiteur.
+La [collection Postman](affiliate.postman_collection.json) contient **65 requêtes**, neuf dossiers (préparation + huit US), assertions HTTP et variables sans secrets réels. JSON validé contre le schéma officiel 2.1.0, assemblé depuis [postmanlabs/schemas](https://github.com/postmanlabs/schemas/tree/develop/schemas/draft-04/v2.1.0), et syntaxe JavaScript vérifiée. Elle a aussi été migrée temporairement en v3 et lintée sans erreur ni avertissement, puis **réellement exécutée par Postman CLI 1.74.0 : 65 requêtes et 76 assertions réussies, zéro échec, code de sortie 0 pour les deux phases**. Le JAR applicatif et PostgreSQL 17 sont réels ; SMTP est isolé dans Mailpit. La base de l’utilisatrice n’est pas utilisée. Le [lanceur reproductible](../../scripts/affiliate-postman-demo.cjs) prépare des comptes et des clés éphémères, exécute le quota 60 puis 5 avec redémarrage, et supprime ses propres conteneurs. Trois commissions sont conservées en fin de scénario, dont une validée et une refusée ; les deux participations sont inactives. Le cas CPC exact 1000/400 à deux IP est testé par les IT ; la collection propose 400/400 pour une démonstration locale avec un seul visiteur.
 
-Le transport SMTP est mocké dans les tests affiliate ; le listener historique reste réel et son appel est vérifié. La livraison SMTP réelle n’est pas mesurée. Le quota est local à l’instance du monolithe, conformément au périmètre ; aucun travail du nouveau brief n’est ajouté.
+Le transport SMTP est mocké dans les tests affiliate ; le listener historique reste réel et son appel est vérifié. Le lanceur utilise un transport local Mailpit, sans mesurer la livraison vers une messagerie externe. Le quota est local à l’instance du monolithe, conformément au périmètre ; aucun travail du nouveau brief n’est ajouté.
 
-Aucun problème bloquant du module affiliate ne reste identifié après la vérification complète. La revue humaine, la démonstration manuelle Postman avec les identifiants locaux et la **fusion finale dans develop** restent à l’utilisatrice. Les PR sont des brouillons et ne sont pas fusionnées.
+Aucun workflow GitHub Actions n’est configuré dans ce dépôt : aucun résultat CI distant n’est revendiqué. Les preuves ci-dessus proviennent des exécutions locales contre les services isolés.
+
+Aucun problème bloquant du module affiliate ne reste identifié après la vérification complète. La revue humaine et l’accord explicite pour la **fusion finale dans develop** restent à l’utilisatrice. Les PR sont des brouillons et ne sont pas fusionnées. Le message « kml » a autorisé la poursuite de la validation, sans être interprété comme cet accord de fusion.
 
 Le brief affiliate précédent est complet au périmètre du PDF et des accords reçus : chaque critère est relié à du code et à des tests positifs/négatifs dans la matrice, les scénarios de concurrence et de propagation sont exécutés sur PostgreSQL, la modularité et les migrations passent, et les supports de démonstration et de débriefing sont fournis.

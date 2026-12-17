@@ -18,6 +18,7 @@ Les migrations nouvelles commencent à V9 ; V1–V8 restent inchangées.
 - [Matrice des critères d’acceptation et des tests](docs/affiliate/acceptance-matrix.md)
 - [Démarrage et scénario de démonstration](docs/affiliate/demo.md)
 - [Collection Postman des huit US](docs/affiliate/affiliate.postman_collection.json)
+- [Lanceur Postman sur PostgreSQL jetable](scripts/affiliate-postman-demo.cjs)
 - [Rapport final, résultats chiffrés et PR](docs/affiliate/final-report.md)
 - [Adaptation PENDING sur la branche US1](docs/affiliate/us1-pending-security.md)
 

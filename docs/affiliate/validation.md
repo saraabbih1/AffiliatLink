@@ -37,3 +37,24 @@ renforcé : autre advertiser 403 sans mutation, propriétaire 204, transition r�
 La suite complète relancée après cet alignement est verte, puis les tests US1 renforcés
 ont été validés sur leur branche et dans la dernière vérification globale à 337 tests.
 Aucun test n’est exclu. Les preuves finales sont dans final-report.md et validation-results.json.
+
+## Complément du 17 décembre 2026 : collection réellement exécutée
+
+`node scripts/affiliate-postman-demo.cjs` : **65 requêtes, 76 assertions, zéro
+échec**, avec Postman CLI 1.74.0 contre le JAR validé, PostgreSQL 17 et Mailpit isolés.
+La collection exportée est migrée temporairement en v3 puis lintée. Phase 00–US6 :
+47 requêtes, 56 assertions, sortie 0 ; phase US7–US8 après redémarrage avec quota 5 :
+18 requêtes, 20 assertions, sortie 0. Le rapport nettoyé et les empreintes du JAR
+et de la collection figurent dans [postman-run-results.json](postman-run-results.json).
+Le lanceur livré a lui-même été exécuté jusqu’au bout, avec suppression de ses
+conteneurs après vérification de leur étiquette. Les neuf fichiers locaux initiaux
+et les références develop/main restent inchangés ; aucun code applicatif ni test
+JUnit n’a changé depuis la vérification complète à 337 tests.
+
+Première tentative du lanceur : l’option CLI `--output` exige un login Postman
+absent. Le lanceur conserve désormais la sortie locale et ses compteurs, avec
+`--no-report-events`, sans supprimer le code d’échec. Le redémarrage Windows a
+également été corrigé dans le lanceur : Node renseigne `signalCode` lorsqu’un
+processus est arrêté par signal. Ces corrections concernent uniquement l’outillage.
+Le dépôt ne contient aucun workflow GitHub Actions et ne dispose d’aucun run CI
+distant. Les PR #21 et #22 restent des brouillons non fusionnés.
