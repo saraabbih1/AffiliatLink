@@ -17,6 +17,7 @@ public class TestcontainersConfiguration {
         String encoded = java.util.Base64.getEncoder().encodeToString(key);
         return registry -> {
             registry.add("AUTH_JWT_SECRET", () -> encoded);
+            registry.add("AFFILIATE_IP_HASH_SECRET_BASE64", () -> encoded);
             registry.add("DB_PASSWORD", () -> databasePassword);
             registry.add("spring.docker.compose.enabled", () -> "false");
         };

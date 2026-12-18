@@ -11,9 +11,18 @@ import org.springframework.stereotype.Component;
 public class SecurityCurrentActor implements CurrentActor {
     @Override
     public Long requireAdvertiserProfileId() {
+        return requireProfileId("ROLE_ADVERTISER");
+    }
+
+    @Override
+    public Long requirePublisherProfileId() {
+        return requireProfileId("ROLE_PUBLISHER");
+    }
+
+    private Long requireProfileId(String authority) {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication instanceof JwtAuthenticationToken jwt) || !jwt.isAuthenticated()
-                || jwt.getAuthorities().stream().noneMatch(a -> "ROLE_ADVERTISER".equals(a.getAuthority()))) {
+                || jwt.getAuthorities().stream().noneMatch(a -> authority.equals(a.getAuthority()))) {
             throw new ForbiddenOperationException();
         }
         Object profileId = jwt.getToken().getClaims().get("profileId");

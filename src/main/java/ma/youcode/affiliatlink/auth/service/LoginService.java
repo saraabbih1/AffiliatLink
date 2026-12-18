@@ -38,7 +38,7 @@ public class LoginService {
 
         boolean passwordMatches = passwordEncoder.matches(request.password(), passwordHash);
 
-        if (account == null || !passwordMatches || !canLogIn(account)) {
+        if (account == null || !passwordMatches || !(canLogIn(account) || isPendingPublisher(account))) {
             throw new InvalidLoginException();
         }
 
@@ -54,5 +54,12 @@ public class LoginService {
         return profileId == null
                 ? account.getRole() == Role.ADMIN
                 : profileStatus.isActive(profileId);
+    }
+
+    /** Does not grant refresh or general API access; this is only a limited login eligibility. */
+    boolean isPendingPublisher(AuthAccount account) {
+        return account.isEnabled() && account.getRole() == Role.PUBLISHER
+                && account.getProfileId() != null
+                && profileStatus.isPendingPublisher(account.getProfileId());
     }
 }

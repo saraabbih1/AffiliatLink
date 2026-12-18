@@ -1,0 +1,624 @@
+{
+    "generatedAtUtc":  "2026-12-17T15:14:13Z",
+    "command":  "mvn clean verify",
+    "validatedCommit":  "c9705e41b42638f0417bc7e335ffa9f3d863de6b",
+    "validatedSourceTree":  "849e18578e0fe11e964af3245e2fbd575ebfd565",
+    "integration":  {
+                        "unit":  {
+                                     "tests":  260,
+                                     "failures":  0,
+                                     "errors":  0,
+                                     "skipped":  0
+                                 },
+                        "integration":  {
+                                            "tests":  77,
+                                            "failures":  0,
+                                            "errors":  0,
+                                            "skipped":  0
+                                        },
+                        "suites":  [
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.controller.PostbackRateLimitHttpTest",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.dto.AffiliateDtoValidationTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.entity.AffiliateRulesTest",
+                                           "tests":  18,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.ModuleListenersTest",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.security.IpHasherTest",
+                                           "tests":  9,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.security.PostbackRateLimiterTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.BudgetServiceTest",
+                                           "tests":  10,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.ClickTrackingServiceTest",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.CommissionDecisionServiceTest",
+                                           "tests":  5,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.ConversionRegistrationServiceTest",
+                                           "tests":  8,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.ConversionServiceTest",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.ParticipationServiceTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.PerformanceServiceTest",
+                                           "tests":  6,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.PostbackRulesTest",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.service.TrackingServiceTest",
+                                           "tests":  7,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.AffiliatLinkApplicationTests",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.AuthAccountServiceTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.config.JwtConfigTest",
+                                           "tests":  12,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.config.SecurityFilterChainTest",
+                                           "tests":  24,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.ExternalSecretsConfigurationTest",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.SecurityCurrentActorTest",
+                                           "tests":  11,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.SensitiveDtoTest",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.service.AccessTokenServiceTest",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.service.JwtSessionValidatorTest",
+                                           "tests":  12,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.service.LoginServiceTest",
+                                           "tests":  10,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.service.PendingPublisherParticipationAccessTest",
+                                           "tests":  7,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.service.RefreshTokenServiceTest",
+                                           "tests":  10,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.common.GlobalExceptionHandlerTest",
+                                           "tests":  15,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.ModularityTest",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.listener.ProfileSuspendedListenerTest",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.mapper.CampaignMapperTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.mapper.OfferMapperTest",
+                                           "tests":  5,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.service.CampaignBudgetStopTest",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.service.CampaignServiceTest",
+                                           "tests":  5,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.service.OfferServiceTest",
+                                           "tests":  12,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.AdvertiserControllerTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.entity.ProfileTest",
+                                           "tests":  11,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.ProfileControllerTest",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.ProfileResponsePrivacyTest",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.services.ProfileServiceTest",
+                                           "tests":  11,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.AffiliateMigrationIT",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.BudgetCommissionIT",
+                                           "tests":  8,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.ClickTrackingIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.CommissionDecisionIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.EventSynchronizationIT",
+                                           "tests":  7,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.ParticipationIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.PendingPublisherSecurityIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.PerformanceIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.PostbackIT",
+                                           "tests":  4,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.affiliate.RateLimitingIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.AuthenticationRegressionIT",
+                                           "tests":  5,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.LogoutIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.PrivacyLoggingIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.SecurityDemoIT",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.auth.SecurityIT",
+                                           "tests":  6,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.config.TestcontainersSmokeIT",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.CampaignCreationOwnershipIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.OfferOwnershipIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.offer.repository.OfferRepositoryIT",
+                                           "tests":  10,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.AdminProfileControllerIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.integration.ProfileIntegrationIT",
+                                           "tests":  3,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.ProfileModuleIT",
+                                           "tests":  1,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       },
+                                       {
+                                           "name":  "ma.youcode.affiliatlink.profile.ProfileRepositoryIT",
+                                           "tests":  2,
+                                           "failures":  0,
+                                           "errors":  0,
+                                           "skipped":  0
+                                       }
+                                   ],
+                        "coverage":  [
+                                         {
+                                             "type":  "INSTRUCTION",
+                                             "covered":  7176,
+                                             "missed":  795,
+                                             "percent":  90.03
+                                         },
+                                         {
+                                             "type":  "BRANCH",
+                                             "covered":  415,
+                                             "missed":  156,
+                                             "percent":  72.68
+                                         },
+                                         {
+                                             "type":  "LINE",
+                                             "covered":  1676,
+                                             "missed":  174,
+                                             "percent":  90.59
+                                         },
+                                         {
+                                             "type":  "COMPLEXITY",
+                                             "covered":  601,
+                                             "missed":  176,
+                                             "percent":  77.35
+                                         },
+                                         {
+                                             "type":  "METHOD",
+                                             "covered":  442,
+                                             "missed":  44,
+                                             "percent":  90.95
+                                         },
+                                         {
+                                             "type":  "CLASS",
+                                             "covered":  119,
+                                             "missed":  1,
+                                             "percent":  99.17
+                                         }
+                                     ]
+                    },
+    "us1":  {
+                "branch":  "feature/US1-participation",
+                "unit":  {
+                             "tests":  173,
+                             "failures":  0,
+                             "errors":  0,
+                             "skipped":  0
+                         },
+                "integration":  {
+                                    "tests":  47,
+                                    "failures":  0,
+                                    "errors":  0,
+                                    "skipped":  0
+                                },
+                "coverage":  [
+                                 {
+                                     "type":  "INSTRUCTION",
+                                     "covered":  4439,
+                                     "missed":  917,
+                                     "percent":  82.88
+                                 },
+                                 {
+                                     "type":  "BRANCH",
+                                     "covered":  241,
+                                     "missed":  141,
+                                     "percent":  63.09
+                                 },
+                                 {
+                                     "type":  "LINE",
+                                     "covered":  1039,
+                                     "missed":  197,
+                                     "percent":  84.06
+                                 },
+                                 {
+                                     "type":  "COMPLEXITY",
+                                     "covered":  376,
+                                     "missed":  163,
+                                     "percent":  69.76
+                                 },
+                                 {
+                                     "type":  "METHOD",
+                                     "covered":  291,
+                                     "missed":  53,
+                                     "percent":  84.59
+                                 },
+                                 {
+                                     "type":  "CLASS",
+                                     "covered":  75,
+                                     "missed":  4,
+                                     "percent":  94.94
+                                 }
+                             ]
+            },
+    "branches":  [
+                     {
+                         "name":  "integration/affiliate-us1-us8",
+                         "commit":  "c9705e41b42638f0417bc7e335ffa9f3d863de6b"
+                     },
+                     {
+                         "name":  "feature/US1-participation",
+                         "commit":  "3328953f67faef03b040b819278638bbcca7a277"
+                     },
+                     {
+                         "name":  "feature/US2-redirection-clics",
+                         "commit":  "701d8595e30e34c0a8ed34256e1754b6c3e63413"
+                     },
+                     {
+                         "name":  "feature/US3-postback",
+                         "commit":  "1d7dde58b4144e97f78f0c3ee787561162abf797"
+                     },
+                     {
+                         "name":  "feature/US4-commissions-budget",
+                         "commit":  "4f265df8fc736a765837f1a0a2c74721dce9c7e2"
+                     },
+                     {
+                         "name":  "feature/US5-validation-commissions",
+                         "commit":  "bf53d015f259b163bcade9df59f810785fe3e555"
+                     },
+                     {
+                         "name":  "feature/US6-tableaux-de-bord",
+                         "commit":  "71eadb89dd6de2926c36ddf545c400b98d59ac3f"
+                     },
+                     {
+                         "name":  "feature/US7-rate-limiting",
+                         "commit":  "10c76079637ee51faba6983714127a78b47ff785"
+                     },
+                     {
+                         "name":  "feature/US8-evenements-modules",
+                         "commit":  "fb54438336cce7cc95b8d58ea27eec73918294dd"
+                     },
+                     {
+                         "name":  "fix/US1-pending-participation-security",
+                         "commit":  "a4f44ad1bb4b8f7964a5908218e20b6c168e080b"
+                     }
+                 ],
+    "preservation":  {
+                         "localFiles":  9,
+                         "expectedLocalFiles":  9,
+                         "stash":  true,
+                         "develop":  "177451e02a9d09fb9d277e705b0292ed28b7ca6e",
+                         "main":  "21cba03f90db8c7acacd1ca03532e919b21cd89d",
+                         "historicalMigrationsUnchanged":  true,
+                         "pomUnchanged":  true
+                     },
+    "postman":  {
+                    "schema":  "2.1.0",
+                    "schemaValidated":  true,
+                    "scriptsSyntaxValidated":  true,
+                    "folders":  9,
+                    "requests":  65,
+                    "liveRequestsPassed":  65,
+                    "liveAssertionsPassed":  76,
+                    "liveFailures":  0,
+                    "livePhaseExitCodes":  [0, 0],
+                    "liveReport":  "postman-run-results.json",
+                    "liveTarget":  "JAR applicatif local, PostgreSQL 17 jetable, SMTP Mailpit isole",
+                    "executedAgainstUserDatabase":  false
+                },
+    "provenance":  {
+                       "briefSha256":  "D91735D27712A4FC16A27A2B579A78BD35F10A831E8CA004CC2234EF1D36B21A",
+                       "referenceCommit":  "ef833e851de1cbe16edf524ecf8609c6b887215e",
+                       "baselineCommit":  "177451e02a9d09fb9d277e705b0292ed28b7ca6e"
+                   }
+}
