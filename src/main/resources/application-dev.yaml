@@ -1,0 +1,9 @@
+spring:
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: INFO
+    ma.youcode.affiliatlink: DEBUG
+    org.springframework: WARN

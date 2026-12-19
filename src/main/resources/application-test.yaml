@@ -1,0 +1,16 @@
+spring:
+  docker:
+    compose:
+      enabled: false
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/affiliatlink_test}
+
+  jpa:
+    show-sql: false
+
+logging:
+  level:
+    root: WARN
+    org.springframework: WARN
+    ma.youcode.affiliatlink: WARN
