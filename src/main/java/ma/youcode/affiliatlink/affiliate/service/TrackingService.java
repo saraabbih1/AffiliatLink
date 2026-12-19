@@ -1,5 +1,6 @@
 package ma.youcode.affiliatlink.affiliate.service;
 
+import ma.youcode.affiliatlink.affiliate.config.AffiliateProperties;
 import ma.youcode.affiliatlink.affiliate.entity.Click;
 import ma.youcode.affiliatlink.affiliate.entity.Commission;
 import ma.youcode.affiliatlink.affiliate.entity.Participation;
@@ -21,15 +22,12 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class TrackingService {
-
-    private static final Duration DEDUP_WINDOW = Duration.ofMinutes(10);
 
     private final ParticipationRepository participationRepository;
     private final ClickRepository clickRepository;
@@ -39,6 +37,7 @@ public class TrackingService {
     private final BudgetService budgetService;
     private final CommissionRepository commissionRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final AffiliateProperties affiliateProperties;
 
     public TrackingService(
             ParticipationRepository participationRepository,
@@ -48,7 +47,9 @@ public class TrackingService {
             Clock clock,
             BudgetService budgetService,
             CommissionRepository commissionRepository,
-            ApplicationEventPublisher eventPublisher) {
+            ApplicationEventPublisher eventPublisher,
+            AffiliateProperties affiliateProperties) {
+
         this.participationRepository = participationRepository;
         this.clickRepository = clickRepository;
         this.campaignApi = campaignApi;
@@ -57,6 +58,7 @@ public class TrackingService {
         this.budgetService = budgetService;
         this.commissionRepository = commissionRepository;
         this.eventPublisher = eventPublisher;
+        this.affiliateProperties = affiliateProperties;
     }
 
     public URI track(String code, String ipAddress) {
@@ -67,6 +69,7 @@ public class TrackingService {
                                 () ->
                                         new ResourceNotFoundException(
                                                 "Affiliate link not found or inactive"));
+
         // Every writer locks the campaign before locking a participation.
         try {
             campaignApi.getActivePayoutTermsForUpdate(campaignId);
@@ -94,13 +97,15 @@ public class TrackingService {
 
         String ipHash = ipHasher.hash(ipAddress);
         Instant now = clock.instant();
-        Instant cutoff = now.minus(DEDUP_WINDOW);
+
+        Instant cutoff = now.minus(affiliateProperties.dedupWindow());
 
         boolean recentBillableClick =
                 clickRepository.existsByParticipation_IdAndIpHashAndBillableTrueAndCreatedAtAfter(
                         participation.getId(), ipHash, cutoff);
 
-        Click click = new Click(participation, ipHash, !recentBillableClick, now);
+        Click click = new Click(
+                participation, ipHash, !recentBillableClick, now);
 
         Click savedClick = clickRepository.saveAndFlush(click);
 
@@ -124,7 +129,8 @@ public class TrackingService {
         try {
             prepared = budgetService.reserveForClick(campaignId);
         } catch (BusinessRuleException exception) {
-            throw new ResourceNotFoundException("The campaign cannot fund another click");
+            throw new ResourceNotFoundException(
+                    "The campaign cannot fund another click");
         }
 
         if (prepared.isEmpty()) {
@@ -133,13 +139,17 @@ public class TrackingService {
 
         BudgetReservation reservation = prepared.get();
 
-        Commission commission = Commission.forClick(click, reservation.amount(), createdAt);
+        Commission commission =
+                Commission.forClick(click, reservation.amount(), createdAt);
 
         commissionRepository.saveAndFlush(commission);
 
         if (reservation.exhausted()) {
             eventPublisher.publishEvent(
-                    new BudgetEpuise(campaignId, reservation.remainingBudget(), clock.instant()));
+                    new BudgetEpuise(
+                            campaignId,
+                            reservation.remainingBudget(),
+                            clock.instant()));
         }
     }
 
