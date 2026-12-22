@@ -14,6 +14,8 @@ import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignTrackingTarget;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -28,6 +30,9 @@ import java.util.Optional;
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class TrackingService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(TrackingService.class);
 
     private final ParticipationRepository participationRepository;
     private final ClickRepository clickRepository;
@@ -62,19 +67,19 @@ public class TrackingService {
     }
 
     public URI track(String code, String ipAddress) {
+
         Long campaignId =
                 participationRepository
                         .findCampaignIdByCode(code)
                         .orElseThrow(
-                                () ->
-                                        new ResourceNotFoundException(
-                                                "Affiliate link not found or inactive"));
+                                () -> new ResourceNotFoundException(
+                                        "Affiliate link not found or inactive"));
 
-        // Every writer locks the campaign before locking a participation.
         try {
             campaignApi.getActivePayoutTermsForUpdate(campaignId);
         } catch (BusinessRuleException exception) {
-            throw new ResourceNotFoundException("The campaign is not active");
+            throw new ResourceNotFoundException(
+                    "The campaign is not active");
         }
 
         Participation participation =
@@ -82,20 +87,21 @@ public class TrackingService {
                         .findByCodeForTracking(code)
                         .filter(Participation::isActive)
                         .orElseThrow(
-                                () ->
-                                        new ResourceNotFoundException(
-                                                "Affiliate link not found or inactive"));
+                                () -> new ResourceNotFoundException(
+                                        "Affiliate link not found or inactive"));
 
         CampaignTrackingTarget target =
                 campaignApi.getTrackingTarget(participation.getCampaignId());
 
         if (!target.active()) {
-            throw new ResourceNotFoundException("The campaign is not active");
+            throw new ResourceNotFoundException(
+                    "The campaign is not active");
         }
 
         URI landingUri = parseLandingUrl(target.landingUrl());
 
         String ipHash = ipHasher.hash(ipAddress);
+
         Instant now = clock.instant();
 
         Instant cutoff = now.minus(affiliateProperties.dedupWindow());
@@ -111,13 +117,22 @@ public class TrackingService {
 
         registerCpcCommission(savedClick, now);
 
-        return UriComponentsBuilder.fromUri(landingUri)
-                .replaceQueryParam("aff_click_id", savedClick.getId().toString())
+        URI destination = UriComponentsBuilder.fromUri(landingUri)
+                .replaceQueryParam(
+                        "aff_click_id", savedClick.getId().toString())
                 .build(true)
                 .toUri();
+
+        log.atInfo()
+                .addKeyValue("event", "affiliate.click")
+                .addKeyValue("billable", savedClick.isBillable())
+                .log("Affiliate click recorded");
+
+        return destination;
     }
 
     private void registerCpcCommission(Click click, Instant createdAt) {
+
         if (!click.isBillable()) {
             return;
         }
@@ -140,9 +155,15 @@ public class TrackingService {
         BudgetReservation reservation = prepared.get();
 
         Commission commission =
-                Commission.forClick(click, reservation.amount(), createdAt);
+                Commission.forClick(
+                        click, reservation.amount(), createdAt);
 
         commissionRepository.saveAndFlush(commission);
+
+        log.atInfo()
+                .addKeyValue("event", "affiliate.commission.created")
+                .addKeyValue("source", "click")
+                .log("Commission created");
 
         if (reservation.exhausted()) {
             eventPublisher.publishEvent(
@@ -154,8 +175,10 @@ public class TrackingService {
     }
 
     private URI parseLandingUrl(String landingUrl) {
+
         if (landingUrl == null || landingUrl.isBlank()) {
-            throw new BusinessRuleException("The offer landing URL is missing");
+            throw new BusinessRuleException(
+                    "The offer landing URL is missing");
         }
 
         final URI uri;
@@ -163,7 +186,8 @@ public class TrackingService {
         try {
             uri = URI.create(landingUrl);
         } catch (IllegalArgumentException exception) {
-            throw new BusinessRuleException("The offer landing URL is invalid");
+            throw new BusinessRuleException(
+                    "The offer landing URL is invalid");
         }
 
         boolean httpUrl =

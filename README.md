@@ -213,6 +213,32 @@ l'offre : pause de l'ancienne campagne et activation de la nouvelle dans une seu
 CPC, CPL et CPA_FIXED exigent un montant > 0 ; CPA_PERCENT accepte 0 à 100 inclus.
 Les tags sont normalisés en minuscules ; ON CONFLICT évite les doublons lors d'insertions simultanées.
 
+## Production Ready : configuration, profils et logs
+
+Le même JAR utilise `SPRING_PROFILES_ACTIVE=dev`, `test` ou `prod`.
+Les secrets sont fournis par l'environnement : `DB_PASSWORD`, `AUTH_JWT_SECRET`
+et `AFFILIATE_IP_HASH_SECRET_BASE64` (deux secrets indépendants de 32 octets en Base64).
+En production, fournir aussi `DB_URL`, `DB_USERNAME`, `SMTP_HOST`, `SMTP_USERNAME`,
+`SMTP_PASSWORD` et `AFFILIATE_PUBLIC_BASE_URL`. Ne pas versionner de fichier `.env`.
+
+Les règles validées au démarrage sont `AFFILIATE_ATTRIBUTION_WINDOW` (défaut `30d`),
+`AFFILIATE_DEDUP_WINDOW` (`10m`) et `AFFILIATE_POSTBACK_MAX_PER_MINUTE` (`60`).
+Les durées et le quota doivent être strictement positifs. Une modification demande
+un redémarrage, sans recompilation. Le profil test désactive Docker Compose.
+
+SLF4J/Logback émet du JSON sur la console et dans `logs/affiliatlink.log` : clics,
+postbacks acceptés/doublons/refusés avec raison contrôlée, commissions, décisions,
+pauses automatiques. Les corps HTTP, emails, IP, commandes et secrets ne sont pas loggés.
+Les logs et les résultats bruts de démonstration restent ignorés par Git.
+
+Pour démarrer uniquement l'observabilité locale sans toucher à PostgreSQL :
+`docker compose up -d --no-deps lgtm` (fournir `DB_PASSWORD` dans l'environnement
+pour permettre la lecture du compose). Grafana : http://localhost:3000.
+
+Validation isolée : `mvn verify`, puis `node scripts/affiliate-postman-demo.cjs`.
+Le script exige un JAR construit et le CLI Postman ; il crée ses propres services
+temporaires et secrets. Voir [le suivi Production Ready](docs/production-ready/checklist.md).
+
 ## Base de données
 
 Flyway gère le schéma ; Hibernate reste en `ddl-auto: validate`.

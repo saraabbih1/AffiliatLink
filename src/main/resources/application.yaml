@@ -45,6 +45,11 @@ logging:
   file:
     name: logs/affiliatlink.log
 
+  structured:
+    format:
+      console: logstash
+      file: logstash
+
 affiliatlink:
   affiliate:
     public-base-url: ${AFFILIATE_PUBLIC_BASE_URL:http://localhost:8081}

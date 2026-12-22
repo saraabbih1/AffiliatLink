@@ -1,8 +1,8 @@
-
 package ma.youcode.affiliatlink.offer.listener;
 
 import ma.youcode.affiliatlink.offer.service.CampaignService;
 import ma.youcode.affiliatlink.profile.ProfileSuspended;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -23,12 +23,15 @@ public class ProfileSuspendedListener {
     @ApplicationModuleListener
     public void onProfileSuspended(ProfileSuspended event) {
 
-        log.info("Received ProfileSuspended event for profile ID: {}",
+        log.atInfo()
+                .addKeyValue("event", "profile.suspended")
+                .log("Profile suspension event received");
+
+        campaignService.pauseActiveCampaignsForAdvertiser(
                 event.profileId());
 
-        campaignService.pauseActiveCampaignsForAdvertiser(event.profileId());
-
-        log.info("Campaigns successfully processed for suspended profile ID: {}",
-                event.profileId());
+        log.atInfo()
+                .addKeyValue("event", "campaign.pause.processed")
+                .log("Campaign pause processing completed");
     }
 }

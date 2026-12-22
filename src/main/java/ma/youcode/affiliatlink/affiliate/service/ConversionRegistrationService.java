@@ -16,6 +16,8 @@ import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignConversionPolicy;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -29,6 +31,9 @@ import java.util.Optional;
 
 @Service
 public class ConversionRegistrationService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ConversionRegistrationService.class);
 
     private final ConversionRepository conversionRepository;
     private final ClickRepository clickRepository;
@@ -69,7 +74,7 @@ public class ConversionRegistrationService {
     public ConversionResult register(
             Long advertiserId, String orderId, PostbackRequest request) {
 
-        // Étapes 5–6 : idempotence avant les autres contrôles.
+        // Etapes 5-6 : verifier l'idempotence.
         Optional<Conversion> existing =
                 conversionRepository.findByAdvertiserIdAndOrderId(
                         advertiserId, orderId);
@@ -79,7 +84,7 @@ public class ConversionRegistrationService {
                     conversionMapper.toResponse(existing.get()), false);
         }
 
-        // Étapes 7–8 : retrouver le clic.
+        // Etapes 7-8 : retrouver le clic.
         Click click =
                 clickRepository
                         .findById(request.clickId())
@@ -88,7 +93,7 @@ public class ConversionRegistrationService {
 
         Long campaignId = click.getParticipation().getCampaignId();
 
-        // Étape 9 : contrôler le propriétaire.
+        // Etape 9 : controler le proprietaire.
         CampaignConversionPolicy policy =
                 campaignApi.getConversionPolicy(campaignId);
 
@@ -96,7 +101,7 @@ public class ConversionRegistrationService {
             throw new ForbiddenOperationException();
         }
 
-        // Étape 10 : vérifier la fenêtre d'attribution configurable.
+        // Etape 10 : verifier la fenetre d'attribution configurable.
         Instant now = clock.instant();
 
         if (click.getCreatedAt()
@@ -107,7 +112,7 @@ public class ConversionRegistrationService {
                     "The click attribution window has expired");
         }
 
-        // Étape 11 : vérifier le type de conversion.
+        // Etape 11 : verifier le type de conversion.
         boolean allowed =
                 switch (request.type()) {
                     case SIGNUP -> policy.signupAllowed();
@@ -119,12 +124,12 @@ public class ConversionRegistrationService {
                     "Conversion type is not compatible with the campaign");
         }
 
-        // Étapes 12–14 : calcul et contrôle du budget sous verrou.
+        // Etapes 12-14 : calcul et controle du budget sous verrou.
         BudgetReservation reservation =
                 budgetService.reserveForConversion(
                         campaignId, request.type(), request.saleAmount());
 
-        // Étape 15 : enregistrer conversion et commission.
+        // Etape 15 : enregistrer la conversion et la commission.
         Conversion conversion =
                 new Conversion(
                         click,
@@ -141,7 +146,13 @@ public class ConversionRegistrationService {
 
         commissionRepository.saveAndFlush(commission);
 
-        // Étape 16 : signaler l'épuisement du budget.
+        log.atInfo()
+                .addKeyValue("event", "affiliate.commission.created")
+                .addKeyValue("source", "conversion")
+                .addKeyValue("conversion_type", request.type().name())
+                .log("Commission created");
+
+        // Etape 16 : signaler l'epuisement du budget.
         if (reservation.exhausted()) {
             eventPublisher.publishEvent(
                     new BudgetEpuise(

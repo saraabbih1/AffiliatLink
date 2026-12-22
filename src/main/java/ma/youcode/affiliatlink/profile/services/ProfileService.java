@@ -2,6 +2,7 @@ package ma.youcode.affiliatlink.profile.services;
 
 import java.util.List;
 import java.util.Optional;
+
 import ma.youcode.affiliatlink.auth.LoginProfileStatus;
 import ma.youcode.affiliatlink.auth.AuthAccountService;
 import ma.youcode.affiliatlink.common.BusinessRuleException;
@@ -20,6 +21,7 @@ import ma.youcode.affiliatlink.profile.entity.Publisher;
 import ma.youcode.affiliatlink.profile.entity.enums.ProfileStatus;
 import ma.youcode.affiliatlink.profile.mapper.ProfileMapper;
 import ma.youcode.affiliatlink.profile.repository.ProfileRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,17 +32,20 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ProfileService implements ProfileApi, LoginProfileStatus {
 
-    private static final Logger log = LoggerFactory.getLogger(ProfileService.class);
+    private static final Logger log =
+            LoggerFactory.getLogger(ProfileService.class);
 
     private final ProfileRepository profileRepository;
     private final ApplicationEventPublisher eventPublisher;
     private final ProfileMapper profileMapper;
     private final AuthAccountService authAccountService;
 
-    public ProfileService(ProfileRepository profileRepository,
-                          ApplicationEventPublisher eventPublisher,
-                          ProfileMapper profileMapper,
-                          AuthAccountService authAccountService) {
+    public ProfileService(
+            ProfileRepository profileRepository,
+            ApplicationEventPublisher eventPublisher,
+            ProfileMapper profileMapper,
+            AuthAccountService authAccountService) {
+
         this.profileRepository = profileRepository;
         this.eventPublisher = eventPublisher;
         this.profileMapper = profileMapper;
@@ -48,7 +53,6 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
     }
 
     public Optional<PublisherResponse> findPublisherById(Long id) {
-        log.debug("Fetching publisher ID: {}", id);
         return profileRepository.findById(id)
                 .filter(Publisher.class::isInstance)
                 .map(Publisher.class::cast)
@@ -59,11 +63,17 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
     public PublisherResponse createPublisher(PublisherCreateRequest request) {
         ensureUniqueEmail(request.email());
 
-        Publisher saved = profileRepository.saveAndFlush(profileMapper.toEntity(request));
+        Publisher saved =
+                profileRepository.saveAndFlush(profileMapper.toEntity(request));
+
         authAccountService.createPublisherAccount(
                 saved.getId(), saved.getEmail(), request.password());
 
-        log.info("Publisher created with ID: {}", saved.getId());
+        log.atInfo()
+                .addKeyValue("event", "profile.created")
+                .addKeyValue("role", "PUBLISHER")
+                .log("Publisher created");
+
         return profileMapper.toResponse(saved);
     }
 
@@ -77,11 +87,17 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
     public AdvertiserResponse createAdvertiser(AdvertiserCreateRequest request) {
         ensureUniqueEmail(request.email());
 
-        Advertiser saved = profileRepository.saveAndFlush(profileMapper.toEntity(request));
+        Advertiser saved =
+                profileRepository.saveAndFlush(profileMapper.toEntity(request));
+
         authAccountService.createAdvertiserAccount(
                 saved.getId(), saved.getEmail(), request.password());
 
-        log.info("Advertiser created with ID: {}", saved.getId());
+        log.atInfo()
+                .addKeyValue("event", "profile.created")
+                .addKeyValue("role", "ADVERTISER")
+                .log("Advertiser created");
+
         return profileMapper.toResponse(saved);
     }
 
@@ -97,19 +113,32 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
 
     @Transactional
     public void updateProfileStatus(Long id, ProfileStatus status) {
+
         Profile profile = profileRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Profile not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Profile not found"));
 
         ProfileStatus previous = profile.getStatus();
+
         try {
             profile.changeStatus(status);
         } catch (InvalidStatusTransitionException exception) {
-            log.warn("Refused status transition for profile ID: {}", id);
+
+            log.atWarn()
+                    .addKeyValue("event", "profile.status.refused")
+                    .addKeyValue("reason", "invalid_transition")
+                    .log("Profile status transition refused");
+
             throw exception;
         }
 
         profileRepository.save(profile);
-        log.info("Profile ID: {} changed from {} to {}", id, previous, status);
+
+        log.atInfo()
+                .addKeyValue("event", "profile.status.changed")
+                .addKeyValue("previous_status", previous)
+                .addKeyValue("new_status", status)
+                .log("Profile status changed");
 
         if (status == ProfileStatus.SUSPENDED) {
             eventPublisher.publishEvent(new ProfileSuspended(id));
@@ -156,14 +185,16 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
 
     @Override
     public List<String> findActivePublisherEmails() {
-        return profileRepository.findPublisherEmailsByStatus(ProfileStatus.ACTIVE);
+        return profileRepository.findPublisherEmailsByStatus(
+                ProfileStatus.ACTIVE);
     }
 
     private Advertiser findAdvertiser(Long id) {
         return profileRepository.findById(id)
                 .filter(Advertiser.class::isInstance)
                 .map(Advertiser.class::cast)
-                .orElseThrow(() -> new ResourceNotFoundException("Advertiser not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Advertiser not found"));
     }
 
     private void ensureUniqueEmail(String email) {
@@ -171,6 +202,7 @@ public class ProfileService implements ProfileApi, LoginProfileStatus {
             throw new DuplicateEmailException();
         }
     }
+
     @Override
     public boolean isActive(Long profileId) {
         return profileRepository.findById(profileId)
