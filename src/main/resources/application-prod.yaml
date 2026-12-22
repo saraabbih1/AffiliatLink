@@ -1,0 +1,30 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME}
+    password: ${SMTP_PASSWORD}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+
+  jpa:
+    show-sql: false
+    hibernate:
+      ddl-auto: validate
+
+logging:
+  level:
+    root: INFO
+    ma.youcode.affiliatlink: INFO
+    org.springframework: WARN
+
+affiliatlink:
+  affiliate:
+    public-base-url: ${AFFILIATE_PUBLIC_BASE_URL}
+    ip-hash-secret-base64: ${AFFILIATE_IP_HASH_SECRET_BASE64}

@@ -11,6 +11,8 @@ import ma.youcode.affiliatlink.common.ResourceNotFoundException;
 import ma.youcode.affiliatlink.offer.CampaignApi;
 import ma.youcode.affiliatlink.offer.CampaignConversionPolicy;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,9 @@ import java.util.Objects;
 @Service
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class CommissionDecisionService {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(CommissionDecisionService.class);
 
     private final CommissionRepository commissionRepository;
     private final CurrentActor currentUserApi;
@@ -34,6 +39,7 @@ public class CommissionDecisionService {
             CampaignApi campaignApi,
             CommissionMapper commissionMapper,
             Clock clock) {
+
         this.commissionRepository = commissionRepository;
         this.currentUserApi = currentUserApi;
         this.campaignApi = campaignApi;
@@ -44,51 +50,64 @@ public class CommissionDecisionService {
     public CommissionResponse approve(Long commissionId) {
         Long advertiserId = currentUserApi.requireAdvertiserProfileId();
 
-        Commission commission = findOwnedCommissionForDecision(commissionId, advertiserId);
+        Commission commission =
+                findOwnedCommissionForDecision(commissionId, advertiserId);
 
         commission.approve(clock.instant());
 
         commissionRepository.flush();
 
+        log.atInfo()
+                .addKeyValue("event", "affiliate.commission.decision")
+                .addKeyValue("decision", "approved")
+                .log("Commission approved");
+
         return commissionMapper.toResponse(commission);
     }
 
-    public CommissionResponse reject(Long commissionId, RejectCommissionRequest request) {
+    public CommissionResponse reject(
+            Long commissionId, RejectCommissionRequest request) {
+
         Long advertiserId = currentUserApi.requireAdvertiserProfileId();
 
-        Commission commission = findOwnedCommissionForDecision(commissionId, advertiserId);
+        Commission commission =
+                findOwnedCommissionForDecision(commissionId, advertiserId);
 
         commission.reject(request.reason(), clock.instant());
 
         commissionRepository.flush();
 
+        log.atInfo()
+                .addKeyValue("event", "affiliate.commission.decision")
+                .addKeyValue("decision", "rejected")
+                .log("Commission rejected");
+
         return commissionMapper.toResponse(commission);
     }
 
-    private Commission findOwnedCommissionForDecision(Long commissionId, Long advertiserId) {
+    private Commission findOwnedCommissionForDecision(
+            Long commissionId, Long advertiserId) {
+
         Long campaignId =
                 commissionRepository
                         .findCampaignIdByCommissionId(commissionId)
                         .orElseThrow(
-                                () ->
-                                        new ResourceNotFoundException(
-                                                "Commission not found with id: " + commissionId));
+                                () -> new ResourceNotFoundException(
+                                        "Commission not found with id: " + commissionId));
 
-        CampaignConversionPolicy policy = campaignApi.getConversionPolicy(campaignId);
+        CampaignConversionPolicy policy =
+                campaignApi.getConversionPolicy(campaignId);
 
         if (!Objects.equals(policy.advertiserId(), advertiserId)) {
             throw new ForbiddenOperationException();
         }
 
-        // Verrouiller la campagne avant de modifier le budget engagé.
         campaignApi.getPayoutTermsForUpdate(campaignId);
 
-        // Charger ensuite la commission sous verrou.
         return commissionRepository
                 .findByIdForDecision(commissionId)
                 .orElseThrow(
-                        () ->
-                                new ResourceNotFoundException(
-                                        "Commission not found with id: " + commissionId));
+                        () -> new ResourceNotFoundException(
+                                "Commission not found with id: " + commissionId));
     }
 }

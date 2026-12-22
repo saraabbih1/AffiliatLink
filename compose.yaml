@@ -1,4 +1,3 @@
-
 services:
   mailpit:
     image: axllent/mailpit:latest
@@ -21,5 +20,18 @@ services:
       - postgres_data:/var/lib/postgresql/data
     restart: unless-stopped
 
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    container_name: affiliatlink-lgtm
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+    volumes:
+      - lgtm_data:/data
+    labels:
+      org.springframework.boot.ignore: "true"
+
 volumes:
   postgres_data:
+  lgtm_data:
