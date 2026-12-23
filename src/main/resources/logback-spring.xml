@@ -28,4 +28,3 @@
         <appender-ref ref="OTEL"/>
     </root>
 </configuration>
-

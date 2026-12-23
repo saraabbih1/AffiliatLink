@@ -76,4 +76,3 @@ async function validate() {
   fs.writeFileSync(output,JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result));
 })().catch(error=>{console.error(error.message);process.exitCode=1;});
-

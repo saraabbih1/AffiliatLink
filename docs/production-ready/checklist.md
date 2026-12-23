@@ -8,7 +8,8 @@ Production-Ready du suivi fourni (consultés le 22 décembre 2026).
 - [x] US2 : Actuator sécurisé, metadata, métriques bornées après commit, tests (361 réussis).
 - [x] US2 : [PR #24](https://github.com/saraabbih1/AffiliatLink/pull/24), fusionnée dans develop.
 - [x] US3 : OTLP logs/métriques/traces, Observation postback, dashboard reproductible,
-  preuve réelle dans LGTM et tests (362 réussis). Livraison via la PR dédiée US3.
+  preuve réelle dans LGTM et tests (362 réussis).
+  Livraison : [PR #25](https://github.com/saraabbih1/AffiliatLink/pull/25).
 
 Le projet utilise Spring Boot 4.1.2, conformément au PDF. Les tags officiels sont :
 `facturable=true|false`, `resultat=accepte|doublon|refuse`,
