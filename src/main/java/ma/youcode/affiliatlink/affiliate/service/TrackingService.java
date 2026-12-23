@@ -44,6 +44,13 @@ public class TrackingService {
     private final ApplicationEventPublisher eventPublisher;
     private final AffiliateProperties affiliateProperties;
 
+    private ma.youcode.affiliatlink.common.BusinessMetrics metrics;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setMetrics(ma.youcode.affiliatlink.common.BusinessMetrics metrics) {
+        this.metrics = metrics;
+    }
+
     public TrackingService(
             ParticipationRepository participationRepository,
             ClickRepository clickRepository,
@@ -128,6 +135,7 @@ public class TrackingService {
                 .addKeyValue("billable", savedClick.isBillable())
                 .log("Affiliate click recorded");
 
+        if (metrics != null) metrics.click(savedClick.isBillable());
         return destination;
     }
 
@@ -159,6 +167,7 @@ public class TrackingService {
                         click, reservation.amount(), createdAt);
 
         commissionRepository.saveAndFlush(commission);
+        if (metrics != null) metrics.commission("CPC");
 
         log.atInfo()
                 .addKeyValue("event", "affiliate.commission.created")

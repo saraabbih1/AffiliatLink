@@ -1,6 +1,35 @@
 server:
   port: 8081
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
+  info:
+    env:
+      enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        affiliate.postbacks: true
+
+info:
+  app:
+    name: '@project.name@'
+    description: '@project.description@'
+    version: '@project.version@'
+    contact: ${APP_CONTACT:https://github.com/saraabbih1/AffiliatLink/issues}
+    developer: ${APP_DEVELOPER:AffiliatLink team}
+
 spring:
   mail:
     host: ${SMTP_HOST:localhost}

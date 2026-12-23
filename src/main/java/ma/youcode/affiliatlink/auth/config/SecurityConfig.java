@@ -70,7 +70,11 @@ public class SecurityConfig {
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
                         auth ->
-                                auth.requestMatchers(
+                                auth.requestMatchers(HttpMethod.GET,
+                                                "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness")
+                                        .permitAll()
+                                        .requestMatchers("/actuator", "/actuator/**").hasRole("ADMIN")
+                                        .requestMatchers(
                                                 HttpMethod.PATCH,
                                                 "/api/campaigns/{campaignId}/status")
                                         .hasRole("ADVERTISER")

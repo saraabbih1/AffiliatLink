@@ -4,8 +4,9 @@ Sources : PDF officiel « AffiliateLink: Production-Ready Features » et onglet
 Production-Ready du suivi fourni (consultés le 22 décembre 2026).
 
 - [x] US1 : revue configuration, profils, confidentialité, tests et README (353 tests réussis).
-- [ ] US1 : PR et fusion.
-- [ ] US2 : Actuator sécurisé, metadata, métriques bornées après commit, tests, PR et fusion.
+- [x] US1 : [PR #23](https://github.com/saraabbih1/AffiliatLink/pull/23), fusionnée dans develop.
+- [x] US2 : Actuator sécurisé, metadata, métriques bornées après commit, tests (361 réussis).
+- [ ] US2 : PR et fusion.
 - [ ] US3 : OTLP logs/métriques/traces, Observation postback, dashboard reproductible,
   preuve réelle dans LGTM, tests, PR et fusion.
 
