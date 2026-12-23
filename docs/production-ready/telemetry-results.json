@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "postmanRun": "c53a72e5e529",
+  "finishedAtUtc": "2026-12-23T09:40:28.244Z",
+  "dashboard": "http://127.0.0.1:3000/d/affiliatlink-business",
+  "metrics": {
+    "affiliate_clics_total": {
+      "series": 2,
+      "total": 2
+    },
+    "affiliate_postbacks_seconds_count": {
+      "series": 6,
+      "total": 11
+    },
+    "affiliate_postbacks_seconds_sum": {
+      "series": 6,
+      "total": 1.377198
+    },
+    "affiliate_postbacks_limites_total": {
+      "series": 1,
+      "total": 1
+    },
+    "affiliate_commissions_total": {
+      "series": 2,
+      "total": 3
+    },
+    "affiliate_commissions_decisions_total": {
+      "series": 2,
+      "total": 2
+    },
+    "affiliate_campagnes_pauses_total": {
+      "series": 2,
+      "total": 2
+    }
+  },
+  "correlated": {
+    "accepted": {
+      "traceId": "3ae067982000e5765a960e199747771c",
+      "logRecords": 2
+    },
+    "duplicate": {
+      "traceId": "380b5143b870eb06175813d893fc806f",
+      "logRecords": 1
+    },
+    "refused": {
+      "traceId": "c5030097700bd4f4dd14021e3dd0430a",
+      "logRecords": 1
+    }
+  },
+  "export": "OTLP HTTP :4318",
+  "sources": [
+    "prometheus",
+    "tempo",
+    "loki"
+  ]
+}

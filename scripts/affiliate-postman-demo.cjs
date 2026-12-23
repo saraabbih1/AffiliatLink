@@ -7,10 +7,13 @@ const cp=require('child_process');
 // Runs the saved collection against disposable local services. No user database.
 const root=path.resolve(__dirname,'..');
 const runId=crypto.randomUUID().replace(/-/g,'').slice(0,12);
+const startedAtUtc=new Date().toISOString();
 const dir=path.join(root,'logs/postman-live',runId);
 const collection=path.join(dir,'collection-v3');
-const cli=process.env.POSTMAN_CLI||(process.platform==='win32'?'postman.exe':'postman');
-const jar=path.join(root,'target/AffiliatLink-0.0.1-SNAPSHOT.jar');
+const windowsCli=path.join(process.env.LOCALAPPDATA||'','Microsoft/WindowsApps/postman.exe');
+const cli=process.env.POSTMAN_CLI||(process.platform==='win32'?(fs.existsSync(windowsCli)?windowsCli:'postman.exe'):'postman');
+const cliJar=path.join(root,'target/cli/AffiliatLink-0.0.1-SNAPSHOT.jar');
+const jar=process.env.AFFILIATE_JAR||(fs.existsSync(cliJar)?cliJar:path.join(root,'target/AffiliatLink-0.0.1-SNAPSHOT.jar'));
 const dbName='affiliate-postman-'+runId;
 const smtpName='affiliate-postman-mail-'+runId;
 const secret=()=>crypto.randomBytes(32).toString('base64');
@@ -123,6 +126,30 @@ async function capturePhaseState(){
   if(second){values.conversion_2_id=String(second.id);values.commission_2_id=String(state.commissions.find(c=>c.conversion_id===second.id).id);}
   return values;
 }
+function validateStructuredLogs(state){
+  const privateValues=[jwtSecret,ipSecret,dbPassword,adminPassword,initial.demo_password,adminEmail,bootstrapEmail,
+    ...Object.entries(initial).filter(([key])=>key.endsWith('_email')||key.startsWith('order_')).map(([,value])=>value),
+    ...Object.entries(state).filter(([key])=>key.endsWith('_token')||key==='click_id').map(([,value])=>value)]
+    .filter(value=>typeof value==='string'&&value.length>6);
+  const events={},traceIds={};let jsonRecords=0,correlatedPostbackLogs=0;
+  for(const phase of ['standard','quota5']){
+    const text=fs.readFileSync(path.join(dir,'api-'+phase+'.log'),'utf8');
+    if(privateValues.some(value=>text.includes(value)))throw new Error('Sensitive fixture detected in application log');
+    for(const line of text.split(/\r?\n/).filter(Boolean)){
+      let record;try{record=JSON.parse(line);}catch{throw new Error('Application log is not structured JSON');}
+      jsonRecords++;
+      if(record.event)events[record.event]=(events[record.event]||0)+1;
+      if(record.event==='affiliate.postback'&&/^[a-f0-9]{32}$/.test(record.traceId||'')&&/^[a-f0-9]{16}$/.test(record.spanId||'')){
+        correlatedPostbackLogs++;
+        if(['accepted','duplicate','refused'].includes(record.result)&&(record.logger_name||'').endsWith('.ConversionService'))traceIds[record.result]=record.traceId;
+      }
+    }
+  }
+  for(const event of ['affiliate.click','affiliate.postback','affiliate.commission.created','affiliate.commission.decision','affiliate.campaign.paused'])
+    if(!events[event])throw new Error('Missing structured business event '+event);
+  if(process.env.TELEMETRY_ENABLED==='true'&&correlatedPostbackLogs!==events['affiliate.postback'])throw new Error('Postback logs are missing trace correlation');
+  return {jsonRecords,events,correlatedPostbackLogs,traceIds,privacyChecksPassed:true};
+}
 async function main(){
   fs.mkdirSync(dir,{recursive:true});
   exec('git',['check-ignore',path.join(dir,'fixture-state.json')]);
@@ -142,14 +169,17 @@ async function main(){
   db(`insert into auth_accounts(login_email,password_hash,role) select '${adminEmail}',password_hash,'ADMIN' from auth_accounts where login_email='${bootstrapEmail}';`);
   configure(initial);
   const a=await runFolders(source.item.slice(0,7).map(g=>g.name),'us0-us6');
+  if(process.env.TELEMETRY_ENABLED==='true')await sleep(15000);
   const state=await capturePhaseState();
   await stopApi();await startApi(5,'quota5');
   configure(state);
   const b=await runFolders(source.item.slice(7).map(g=>g.name),'us7-us8');
+  if(process.env.TELEMETRY_ENABLED==='true')await sleep(15000);
   const retained=JSON.parse(db('select json_build_object(\'commissions\',(select count(*) from affiliate_commissions),\'validated\',(select count(*) from affiliate_commissions where status=\'VALIDEE\'),\'rejected\',(select count(*) from affiliate_commissions where status=\'REFUSEE\'),\'inactive_participations\',(select count(*) from affiliate_participations where active=false));'));
   const requests=a.requests.executed+b.requests.executed;
   if(requests!==65)throw new Error('Expected all 65 saved requests to execute');
-  const report={runId,finishedAtUtc:new Date().toISOString(),passed:true,apiTarget:'local application JAR, PostgreSQL17, isolated SMTP',cliVersion,
+  const report={runId,startedAtUtc,finishedAtUtc:new Date().toISOString(),passed:true,apiTarget:'local application JAR, PostgreSQL17, isolated SMTP',cliVersion,
+    logging:validateStructuredLogs(state),
     jarSha256:crypto.createHash('sha256').update(fs.readFileSync(jar)).digest('hex'),
     collectionSha256:crypto.createHash('sha256').update(fs.readFileSync(path.join(root,'docs/affiliate/affiliate.postman_collection.json'))).digest('hex'),
     requests,assertions:a.assertions.executed+b.assertions.executed,phases:[a,b],retained,reportEvents:false};

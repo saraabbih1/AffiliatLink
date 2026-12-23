@@ -2,6 +2,18 @@ spring:
   jpa:
     show-sql: false
 
+management:
+  opentelemetry:
+    enabled: ${TELEMETRY_ENABLED:true}
+  otlp:
+    metrics:
+      export:
+        enabled: ${TELEMETRY_ENABLED:true}
+        step: ${METRICS_EXPORT_STEP:10s}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}
+
 logging:
   level:
     root: INFO

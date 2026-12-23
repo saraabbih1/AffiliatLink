@@ -1,0 +1,78 @@
+{
+  "runId": "c53a72e5e529",
+  "startedAtUtc": "2026-12-23T09:34:35.552Z",
+  "finishedAtUtc": "2026-12-23T09:36:24.965Z",
+  "passed": true,
+  "apiTarget": "local application JAR, PostgreSQL17, isolated SMTP",
+  "cliVersion": "1.74.0",
+  "logging": {
+    "jsonRecords": 54,
+    "events": {
+      "profile.created": 5,
+      "profile.status.changed": 4,
+      "offer.created": 2,
+      "campaign.created": 2,
+      "campaign.status.changed": 3,
+      "affiliate.click": 3,
+      "affiliate.commission.created": 3,
+      "affiliate.postback": 13,
+      "affiliate.commission.decision": 2,
+      "affiliate.campaign.paused": 2,
+      "profile.suspended": 1,
+      "campaign.pause.processed": 1,
+      "publisher.notification": 1
+    },
+    "correlatedPostbackLogs": 13,
+    "traceIds": {
+      "accepted": "3ae067982000e5765a960e199747771c",
+      "duplicate": "380b5143b870eb06175813d893fc806f",
+      "refused": "c5030097700bd4f4dd14021e3dd0430a"
+    },
+    "privacyChecksPassed": true
+  },
+  "jarSha256": "f5744a6b1ba7a6d34317ef03007c087c9ca61b6f93cfefbe8efa50d1b165b3dc",
+  "collectionSha256": "2cdc3271ccf3bf281f893223b27a64d8140169dd059d10d51870e1f87270d439",
+  "requests": 65,
+  "assertions": 76,
+  "phases": [
+    {
+      "name": "us0-us6",
+      "exitCode": 0,
+      "requests": {
+        "executed": 47,
+        "failed": 0
+      },
+      "assertions": {
+        "executed": 56,
+        "failed": 0
+      },
+      "scripts": {
+        "executed": 47,
+        "failed": 0
+      }
+    },
+    {
+      "name": "us7-us8",
+      "exitCode": 0,
+      "requests": {
+        "executed": 18,
+        "failed": 0
+      },
+      "assertions": {
+        "executed": 20,
+        "failed": 0
+      },
+      "scripts": {
+        "executed": 18,
+        "failed": 0
+      }
+    }
+  ],
+  "retained": {
+    "commissions": 3,
+    "validated": 1,
+    "rejected": 1,
+    "inactive_participations": 2
+  },
+  "reportEvents": false
+}

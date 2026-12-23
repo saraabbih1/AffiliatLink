@@ -2,6 +2,30 @@ server:
   port: 8081
 
 management:
+  opentelemetry:
+    enabled: ${TELEMETRY_ENABLED:false}
+    resource-attributes:
+      service.name: ${OTEL_SERVICE_NAME:affiliatlink}
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    logging:
+      export:
+        schedule-delay: 2s
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/logs
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}
+  otlp:
+    metrics:
+      export:
+        enabled: ${TELEMETRY_ENABLED:false}
+        url: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/metrics
+        step: ${METRICS_EXPORT_STEP:30s}
+        aggregation-temporality: cumulative
+        base-time-unit: seconds
   endpoints:
     web:
       exposure:
@@ -31,6 +55,8 @@ info:
     developer: ${APP_DEVELOPER:AffiliatLink team}
 
 spring:
+  application:
+    name: affiliatlink
   mail:
     host: ${SMTP_HOST:localhost}
     port: ${SMTP_PORT:1025}

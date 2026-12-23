@@ -29,6 +29,8 @@ services:
       - "127.0.0.1:4318:4318"
     volumes:
       - lgtm_data:/data
+      - ./observability/grafana/affiliatlink.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatlink.yaml:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/affiliatlink-dashboards:ro
     labels:
       org.springframework.boot.ignore: "true"
 

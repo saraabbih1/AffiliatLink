@@ -254,6 +254,53 @@ doublons et refus ; le compteur de limites mesure les HTTP 429. Les tags restent
 dans les listes du brief et les CPA_FIXED/CPA_PERCENT sont regroupés sous `CPA`.
 Les requêtes HTTP, JVM et connexions utilisent les métriques automatiques Boot.
 
+### OTLP et Grafana (US3)
+
+Spring Boot 4.1.2 utilise le starter OpenTelemetry, Micrometer Observation et
+l'appender Logback OpenTelemetry. Le span `affiliate.postback.process` porte le
+résultat et une raison contrôlée, sous la trace HTTP. Les logs de la requête
+contiennent `traceId` et `spanId`. Le contexte des listeners asynchrones est propagé.
+Les messages d'exception privés ne sont pas enregistrés dans le span métier.
+
+Le profil `dev` active l'export local et échantillonne toutes les traces. L'export
+est désactivé dans `test` ; dans la configuration commune et `prod`, il faut
+`TELEMETRY_ENABLED=true`. `OTEL_EXPORTER_OTLP_ENDPOINT` désigne la base HTTP OTLP
+(défaut `http://localhost:4318`, sans `/v1/...`), `OTEL_SERVICE_NAME` vaut
+`affiliatlink`, `TRACING_SAMPLING_PROBABILITY` vaut 0.1 hors dev et
+`METRICS_EXPORT_STEP` vaut 30s hors dev. Les métriques sont cumulatives, en secondes.
+En production, fournir explicitement l'endpoint de l'infrastructure retenue.
+Un arrêt de LGTM n'annule pas les transactions métier ; les files d'export sont bornées.
+
+Le dashboard **AffiliatLink — Activité métier** est provisionné par Compose depuis
+`observability/grafana/`. Il couvre clics, postbacks et durée, limites, commissions,
+décisions et pauses. Les compteurs repartent de zéro au redémarrage du processus.
+Grafana : http://localhost:3000/d/affiliatlink-business. Dans Explore/Tempo, ouvrir
+un span postback puis ses logs Loki ; le lien inverse est également configuré par LGTM.
+
+Démonstration complète avec PostgreSQL/SMTP jetables et secrets générés :
+
+```powershell
+docker compose up -d --no-deps lgtm
+mvn -Pcli-build clean verify
+$env:TELEMETRY_ENABLED='true'
+$env:SPRING_PROFILES_ACTIVE='dev'
+$env:TRACING_SAMPLING_PROBABILITY='1.0'
+$env:METRICS_EXPORT_STEP='5s'
+node scripts/affiliate-postman-demo.cjs
+node scripts/validate-telemetry.cjs
+```
+
+Le profil Maven `cli-build` isole les artefacts dans `target/cli` pour éviter les
+écritures concurrentes de l'IDE dans `target/classes`. Ce n'est pas une copie du projet.
+La démo préfère son JAR ; `AFFILIATE_JAR` permet d'en choisir un autre. Le rapport
+Postman vérifie aussi le JSON, les événements métier, la confidentialité et la
+corrélation de tous les logs postback. Le validateur interroge réellement les
+sources Prometheus/Tempo/Loki et chaque requête du dashboard. Rapports bruts :
+`logs/` ; seules les synthèses sans secrets sont versionnées.
+
+Références : [Spring Boot — OpenTelemetry](https://spring.io/blog/2025/11/18/opentelemetry-with-spring-boot/)
+et [configuration Logback/OTLP](https://docs.spring.io/spring-boot/4.1/reference/actuator/loggers.html).
+
 ## Base de données
 
 Flyway gère le schéma ; Hibernate reste en `ddl-auto: validate`.

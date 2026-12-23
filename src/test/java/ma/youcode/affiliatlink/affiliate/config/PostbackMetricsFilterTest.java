@@ -21,6 +21,7 @@ class PostbackMetricsFilterTest {
             assertThat(registry.get("affiliate.postbacks").tags("resultat", "doublon", "raison", "AUCUNE").timer().count()).isEqualTo(1);
             assertThat(registry.get("affiliate.postbacks.limites").counter().count()).isEqualTo(1);
             assertThat(registry.get("affiliate.postbacks.limites").counter().getId().getTags()).isEmpty();
+            assertThat(registry.find("affiliate.postbacks").tags("resultat", "refuse", "raison", "AUTRE_MARQUE").timer()).isNull();
         } finally { registry.close(); }
     }
 

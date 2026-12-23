@@ -6,12 +6,11 @@ Production-Ready du suivi fourni (consultés le 22 décembre 2026).
 - [x] US1 : revue configuration, profils, confidentialité, tests et README (353 tests réussis).
 - [x] US1 : [PR #23](https://github.com/saraabbih1/AffiliatLink/pull/23), fusionnée dans develop.
 - [x] US2 : Actuator sécurisé, metadata, métriques bornées après commit, tests (361 réussis).
-- [ ] US2 : PR et fusion.
-- [ ] US3 : OTLP logs/métriques/traces, Observation postback, dashboard reproductible,
-  preuve réelle dans LGTM, tests, PR et fusion.
+- [x] US2 : [PR #24](https://github.com/saraabbih1/AffiliatLink/pull/24), fusionnée dans develop.
+- [x] US3 : OTLP logs/métriques/traces, Observation postback, dashboard reproductible,
+  preuve réelle dans LGTM et tests (362 réussis). Livraison via la PR dédiée US3.
 
-Le PDF demande Spring Boot 4.1.2 ; le projet démarre en 4.1.1. La mise à niveau
-sera effectuée avec les dépendances d'observabilité. Les tags officiels sont :
+Le projet utilise Spring Boot 4.1.2, conformément au PDF. Les tags officiels sont :
 `facturable=true|false`, `resultat=accepte|doublon|refuse`,
 `raison=CLIC_INCONNU|AUTRE_MARQUE|FENETRE_DEPASSEE|TYPE_INCOMPATIBLE|BUDGET_EPUISE|AUCUNE`,
 `modele=CPC|CPL|CPA`, `decision=validee|refusee`,

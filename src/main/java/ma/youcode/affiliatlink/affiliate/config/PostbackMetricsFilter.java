@@ -40,7 +40,6 @@ public class PostbackMetricsFilter extends OncePerRequestFilter {
                         "CLIC_INCONNU", "AUTRE_MARQUE", "FENETRE_DEPASSEE",
                         "TYPE_INCOMPATIBLE", "BUDGET_EPUISE").contains(value)) reason = value;
                 else if (status == 404) reason = "CLIC_INCONNU";
-                else if (status == 403) reason = "AUTRE_MARQUE";
             }
             sample.stop(registry.timer("affiliate.postbacks", "resultat", result, "raison", reason));
             if (status == 429) registry.counter("affiliate.postbacks.limites").increment();
