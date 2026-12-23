@@ -28,6 +28,13 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class CampaignService {
 
+    private ma.youcode.affiliatlink.common.BusinessMetrics metrics;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setMetrics(ma.youcode.affiliatlink.common.BusinessMetrics metrics) {
+        this.metrics = metrics;
+    }
+
     private static final Logger log =
             LoggerFactory.getLogger(CampaignService.class);
 
@@ -264,6 +271,7 @@ public class CampaignService {
         }
 
         logPause("profile_suspended", pausedIds.size());
+        if (metrics != null) metrics.pauses("advertiser_suspendu", pausedIds.size());
     }
 
     @Transactional
@@ -294,6 +302,7 @@ public class CampaignService {
             publishStopped(campaign);
 
             logPause("budget_exhausted", 1);
+            if (metrics != null) metrics.pauses("budget_epuise", 1);
         }
     }
 

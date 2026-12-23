@@ -239,6 +239,21 @@ Validation isolée : `mvn verify`, puis `node scripts/affiliate-postman-demo.cjs
 Le script exige un JAR construit et le CLI Postman ; il crée ses propres services
 temporaires et secrets. Voir [le suivi Production Ready](docs/production-ready/checklist.md).
 
+### Actuator et métriques métier (US2)
+
+Seuls les GET `/actuator/health`, `/actuator/health/liveness` et
+`/actuator/health/readiness` sont publics, sans détails techniques. La readiness
+inclut PostgreSQL ; la liveness reste indépendante de la base. `/actuator/info`
+et `/actuator/metrics` demandent un JWT ADMIN valide. Les endpoints env, beans,
+loggers, heapdump et shutdown ne sont pas exposés. `/info` fournit les métadonnées
+app et build ; `APP_CONTACT` et `APP_DEVELOPER` permettent de les personnaliser.
+
+Les compteurs de clics, commissions, décisions et pauses automatiques sont mis
+à jour après commit. Les postbacks ont un Timer par tentative HTTP, y compris
+doublons et refus ; le compteur de limites mesure les HTTP 429. Les tags restent
+dans les listes du brief et les CPA_FIXED/CPA_PERCENT sont regroupés sous `CPA`.
+Les requêtes HTTP, JVM et connexions utilisent les métriques automatiques Boot.
+
 ## Base de données
 
 Flyway gère le schéma ; Hibernate reste en `ddl-auto: validate`.

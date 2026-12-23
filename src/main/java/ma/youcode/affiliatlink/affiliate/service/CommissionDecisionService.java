@@ -24,6 +24,13 @@ import java.util.Objects;
 @Transactional(isolation = Isolation.READ_COMMITTED)
 public class CommissionDecisionService {
 
+    private ma.youcode.affiliatlink.common.BusinessMetrics metrics;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setMetrics(ma.youcode.affiliatlink.common.BusinessMetrics metrics) {
+        this.metrics = metrics;
+    }
+
     private static final Logger log =
             LoggerFactory.getLogger(CommissionDecisionService.class);
 
@@ -54,6 +61,7 @@ public class CommissionDecisionService {
                 findOwnedCommissionForDecision(commissionId, advertiserId);
 
         commission.approve(clock.instant());
+        if (metrics != null) metrics.decision(true);
 
         commissionRepository.flush();
 
@@ -74,6 +82,7 @@ public class CommissionDecisionService {
                 findOwnedCommissionForDecision(commissionId, advertiserId);
 
         commission.reject(request.reason(), clock.instant());
+        if (metrics != null) metrics.decision(false);
 
         commissionRepository.flush();
 

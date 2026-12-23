@@ -17,3 +17,14 @@ zéro échec, PostgreSQL 17 et SMTP isolés. Ce rapport est antérieur à cette 
 Grafana OTEL-LGTM 0.44.0 est healthy. L'export effectif de télémétrie relève d'US3.
 
 La stack préserve PostgreSQL et ses volumes. Aucun déploiement cloud.
+
+Inventaire : `AffiliateProperties` porte attributionWindow=30d, dedupWindow=10m
+et postback.maxPerMinute=60. `ConversionRegistrationService`, `TrackingService`
+et `PostbackRateLimiter` consomment ces valeurs. Les points d'instrumentation
+sont TrackingService (clic/CPC), ConversionService/ConversionRegistrationService
+(postback/commission), CommissionDecisionService et CampaignService (pauses).
+
+Si un ancien secret versionné a été réellement utilisé, l'opérateur doit le
+révoquer et le remplacer avant la production, puis mettre à jour l'environnement.
+Cette session ne change aucun ancien secret, conformément à la demande ; elle
+ne réécrit pas l'historique Git. Les valeurs des secrets ne figurent dans aucune preuve.

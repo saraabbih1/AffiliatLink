@@ -53,6 +53,19 @@ public class ConversionService {
 
         } catch (RuntimeException exception) {
 
+            var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
+                String reason = switch (resolveReason(exception)) {
+                    case "resource_not_found" -> "CLIC_INCONNU";
+                    case "forbidden" -> "AUTRE_MARQUE";
+                    case "attribution_expired" -> "FENETRE_DEPASSEE";
+                    case "incompatible_conversion_type" -> "TYPE_INCOMPATIBLE";
+                    case "insufficient_budget" -> "BUDGET_EPUISE";
+                    default -> "AUCUNE";
+                };
+                servlet.getRequest().setAttribute("affiliate.postback.reason", reason);
+            }
+
             log.atWarn()
                     .addKeyValue("event", "affiliate.postback")
                     .addKeyValue("result", "refused")

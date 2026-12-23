@@ -32,6 +32,13 @@ import java.util.Optional;
 @Service
 public class ConversionRegistrationService {
 
+    private ma.youcode.affiliatlink.common.BusinessMetrics metrics;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setMetrics(ma.youcode.affiliatlink.common.BusinessMetrics metrics) {
+        this.metrics = metrics;
+    }
+
     private static final Logger log =
             LoggerFactory.getLogger(ConversionRegistrationService.class);
 
@@ -145,6 +152,7 @@ public class ConversionRegistrationService {
                 Commission.forConversion(saved, reservation.amount(), now);
 
         commissionRepository.saveAndFlush(commission);
+        if (metrics != null) metrics.commission(request.type() == ma.youcode.affiliatlink.affiliate.entity.ConversionType.SIGNUP ? "CPL" : "CPA");
 
         log.atInfo()
                 .addKeyValue("event", "affiliate.commission.created")
