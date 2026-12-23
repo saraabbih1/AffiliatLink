@@ -17,6 +17,13 @@ import org.springframework.stereotype.Service;
 @Service
 public class ConversionService {
 
+    private io.micrometer.observation.ObservationRegistry observations = io.micrometer.observation.ObservationRegistry.NOOP;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setObservationRegistry(io.micrometer.observation.ObservationRegistry observations) {
+        this.observations = observations;
+    }
+
     private static final Logger log =
             LoggerFactory.getLogger(ConversionService.class);
 
@@ -39,6 +46,24 @@ public class ConversionService {
 
     public ConversionResult register(PostbackRequest request) {
 
+        var observation = io.micrometer.observation.Observation.start("affiliate.postback.process", observations);
+        try (var scope = observation.openScope()) {
+            try {
+                var result = process(request);
+                observation.lowCardinalityKeyValue("resultat", result.created() ? "accepte" : "doublon");
+                observation.lowCardinalityKeyValue("raison", "AUCUNE");
+                return result;
+            } catch (RuntimeException exception) {
+                observation.lowCardinalityKeyValue("resultat", "refuse");
+                observation.lowCardinalityKeyValue("raison", metricReason(exception));
+                observation.error(new IllegalStateException("Postback processing refused"));
+                throw exception;
+            }
+        } finally { observation.stop(); }
+    }
+
+    private ConversionResult process(PostbackRequest request) {
+
         try {
             ConversionResult result = registerConversion(request);
 
@@ -55,15 +80,7 @@ public class ConversionService {
 
             var attributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
             if (attributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
-                String reason = switch (resolveReason(exception)) {
-                    case "resource_not_found" -> "CLIC_INCONNU";
-                    case "forbidden" -> "AUTRE_MARQUE";
-                    case "attribution_expired" -> "FENETRE_DEPASSEE";
-                    case "incompatible_conversion_type" -> "TYPE_INCOMPATIBLE";
-                    case "insufficient_budget" -> "BUDGET_EPUISE";
-                    default -> "AUCUNE";
-                };
-                servlet.getRequest().setAttribute("affiliate.postback.reason", reason);
+                servlet.getRequest().setAttribute("affiliate.postback.reason", metricReason(exception));
             }
 
             log.atWarn()
@@ -98,6 +115,17 @@ public class ConversionService {
                                     false))
                     .orElseThrow(() -> exception);
         }
+    }
+
+    private String metricReason(RuntimeException exception) {
+        return switch (resolveReason(exception)) {
+            case "resource_not_found" -> "CLIC_INCONNU";
+            case "forbidden" -> "AUTRE_MARQUE";
+            case "attribution_expired" -> "FENETRE_DEPASSEE";
+            case "incompatible_conversion_type" -> "TYPE_INCOMPATIBLE";
+            case "insufficient_budget" -> "BUDGET_EPUISE";
+            default -> "AUCUNE";
+        };
     }
 
     private String resolveReason(RuntimeException exception) {

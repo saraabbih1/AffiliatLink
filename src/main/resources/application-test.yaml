@@ -14,3 +14,11 @@ logging:
     root: WARN
     org.springframework: WARN
     ma.youcode.affiliatlink: WARN
+
+management:
+  opentelemetry:
+    enabled: false
+  otlp:
+    metrics:
+      export:
+        enabled: false

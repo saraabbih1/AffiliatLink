@@ -70,6 +70,32 @@ class ConversionStructuredLoggingTest {
     }
 
     @Test
+    void observationsHaveControlledOutcomesAndNeverRetainPrivateErrors() {
+        var registry = io.micrometer.observation.ObservationRegistry.create();
+        var contexts = new java.util.ArrayList<io.micrometer.observation.Observation.Context>();
+        registry.observationConfig().observationHandler(new io.micrometer.observation.ObservationHandler<io.micrometer.observation.Observation.Context>() {
+            @Override public boolean supportsContext(io.micrometer.observation.Observation.Context context) { return true; }
+            @Override public void onStop(io.micrometer.observation.Observation.Context context) { contexts.add(context); }
+        });
+        service.setObservationRegistry(registry);
+        var conversion = conversion();
+        var request = new PostbackRequest(conversion.getClick().getId(), "PRIVATE-ORDER", ConversionType.SALE, null);
+        when(registration.register(15L, "PRIVATE-ORDER", request))
+                .thenReturn(new ConversionResult(mapper.toResponse(conversion), true))
+                .thenReturn(new ConversionResult(mapper.toResponse(conversion), false))
+                .thenThrow(new IllegalStateException("private@example.test PRIVATE-ORDER"));
+        service.register(request);
+        service.register(request);
+        assertThatThrownBy(() -> service.register(request)).isInstanceOf(IllegalStateException.class);
+        assertThat(contexts).hasSize(3);
+        assertThat(contexts).extracting(c -> c.getLowCardinalityKeyValue("resultat").getValue())
+                .containsExactly("accepte", "doublon", "refuse");
+        assertThat(contexts.get(2).getError().getMessage()).isEqualTo("Postback processing refused");
+        assertThat(contexts.toString()).doesNotContain("private@example.test", "PRIVATE-ORDER", request.clickId().toString());
+        assertThat(registry.getCurrentObservation()).isNull();
+    }
+
+    @Test
     void logsAcceptedPostback() {
 
         // Arrange

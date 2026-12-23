@@ -30,6 +30,7 @@ class SpringProfilesTest {
                     assertThat(env.getProperty(
                             "logging.level.ma.youcode.affiliatlink"))
                             .isEqualTo("DEBUG");
+                    assertThat(env.getProperty("management.opentelemetry.enabled")).isEqualTo("true");
                 });
     }
 
@@ -51,6 +52,8 @@ class SpringProfilesTest {
                     assertThat(env.getProperty(
                             "logging.level.root"))
                             .isEqualTo("WARN");
+                    assertThat(env.getProperty("management.opentelemetry.enabled")).isEqualTo("false");
+                    assertThat(env.getProperty("management.otlp.metrics.export.enabled")).isEqualTo("false");
                 });
     }
 
