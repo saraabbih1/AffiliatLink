@@ -55,13 +55,28 @@ pipeline {
         }
     }
 
-    post {
-        success {
-            echo 'Pipeline CI reussie !'
-        }
+  post {
+      always {
+          junit testResults: 'target/surefire-reports/TEST-*.xml,target/failsafe-reports/TEST-*.xml',
+                allowEmptyResults: true
+      }
 
-        failure {
-            echo 'Pipeline CI echouee !'
-        }
-    }
+      success {
+          recordCoverage(
+              tools: [[
+                  parser: 'JACOCO',
+                  pattern: 'target/site/jacoco/jacoco.xml'
+              ]]
+          )
+
+          archiveArtifacts artifacts: 'target/*.jar',
+                           fingerprint: true
+
+          echo 'Pipeline CI reussie !'
+      }
+
+      failure {
+          echo 'Pipeline CI echouee !'
+      }
+  }
 }
