@@ -1,0 +1,65 @@
+services:
+  app:
+    image: sarraabbih/affiliatelink:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SERVER_ADDRESS: "0.0.0.0"
+      DB_URL: jdbc:postgresql://postgres:5432/affiliatlink
+      DB_USERNAME: affiliatlink_user
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?Set AUTH_JWT_SECRET}
+      AFFILIATE_IP_HASH_SECRET_BASE64: ${AFFILIATE_IP_HASH_SECRET_BASE64:?Set secret}
+      AFFILIATE_PUBLIC_BASE_URL: ${AFFILIATE_PUBLIC_BASE_URL}
+      TELEMETRY_ENABLED: "true"
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://lgtm:4318
+      LOGGING_FILE_NAME: /tmp/affiliatlink.log
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_USERNAME: ""
+      SMTP_PASSWORD: ""
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      lgtm:
+        condition: service_started
+      mailpit:
+        condition: service_started
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: affiliatlink
+      POSTGRES_USER: affiliatlink_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U affiliatlink_user -d affiliatlink"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  lgtm:
+    image: grafana/otel-lgtm:0.44.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - lgtm_data:/data
+      - ./observability/grafana/affiliatlink.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/affiliatlink.yaml:ro
+      - ./observability/grafana/dashboards:/otel-lgtm/affiliatlink-dashboards:ro
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  lgtm_data:
