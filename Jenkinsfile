@@ -10,6 +10,7 @@ pipeline {
     }
 
     stages {
+
         stage('Build') {
             steps {
                 sh 'sh ./mvnw clean compile'
@@ -53,30 +54,68 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to AWS') {
+            steps {
+                sshagent(credentials: ['aws-ssh-credentials']) {
+                    withCredentials([
+                        string(
+                            credentialsId: 'aws-host',
+                            variable: 'AWS_HOST'
+                        ),
+                        string(
+                            credentialsId: 'aws-known-hosts',
+                            variable: 'AWS_KNOWN_HOSTS'
+                        )
+                    ]) {
+                        sh '''
+                            set +x
+                            set -eu
+
+                            KNOWN=$(mktemp)
+                            trap 'rm -f "$KNOWN"' EXIT
+
+                            printf '%s\\n' "$AWS_KNOWN_HOSTS" > "$KNOWN"
+
+                            bash -n deployment/deploy.sh
+
+                            ssh \
+                                -o BatchMode=yes \
+                                -o ConnectTimeout=15 \
+                                -o StrictHostKeyChecking=yes \
+                                -o UserKnownHostsFile="$KNOWN" \
+                                "ubuntu@$AWS_HOST" \
+                                "bash -s -- ci-$BUILD_NUMBER" \
+                                < deployment/deploy.sh
+                        '''
+                    }
+                }
+            }
+        }
     }
 
-  post {
-      always {
-          junit testResults: 'target/surefire-reports/TEST-*.xml,target/failsafe-reports/TEST-*.xml',
-                allowEmptyResults: true
-      }
+    post {
+        always {
+            junit testResults: 'target/surefire-reports/TEST-*.xml,target/failsafe-reports/TEST-*.xml',
+                  allowEmptyResults: true
+        }
 
-      success {
-          recordCoverage(
-              tools: [[
-                  parser: 'JACOCO',
-                  pattern: 'target/site/jacoco/jacoco.xml'
-              ]]
-          )
+        success {
+            recordCoverage(
+                tools: [[
+                    parser: 'JACOCO',
+                    pattern: 'target/site/jacoco/jacoco.xml'
+                ]]
+            )
 
-          archiveArtifacts artifacts: 'target/*.jar',
-                           fingerprint: true
+            archiveArtifacts artifacts: 'target/*.jar',
+                             fingerprint: true
 
-          echo 'Pipeline CI reussie !'
-      }
+            echo 'Pipeline CI/CD reussie !'
+        }
 
-      failure {
-          echo 'Pipeline CI echouee !'
-      }
-  }
+        failure {
+            echo 'Pipeline CI/CD echouee !'
+        }
+    }
 }

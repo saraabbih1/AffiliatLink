@@ -1,6 +1,6 @@
 services:
   app:
-    image: sarraabbih/affiliatelink:latest
+    image: sarraabbih/affiliatelink:${APP_IMAGE_TAG:-latest}
     restart: unless-stopped
     ports:
       - "127.0.0.1:8082:8081"
